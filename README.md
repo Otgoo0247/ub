@@ -25,6 +25,7 @@ ub-dashboard/
 │   ├── irts.html          # Гишүүний ирц бүртгэл (/irts)
 │   ├── admin-login.html   # Админ нэвтрэх (/admin-login)
 │   ├── logo.png, favicon.svg, favicon.ico, icons/   # SDS лого: таб, утасны нүүр дэлгэц (manifest.webmanifest)
+│   ├── data/mn_aimag.geojson  # 21 аймаг + УБ-ын хил (ҮСХ; UN OCHA HDX COD-AB v01, CC BY-IGO 3.0) — mapshaper-ээр 4% хялбаршуулсан, 53 КБ
 │   ├── og-image.png       # Холбоос хуваалцахад (Facebook, Messenger) гарах зураг — og:image-д ub-ecru.vercel.app хаягаар заасан
 │   ├── 404.html           # Хуудас олдоогүй үед
 │   ├── fonts/             # Inter фонт (SIL OFL), кирилл Ө/Ү орно

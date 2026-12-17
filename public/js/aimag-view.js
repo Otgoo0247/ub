@@ -33,6 +33,21 @@
     node.addEventListener('blur', hideTip);
   }
 
+  /* ---------- Аймгийн хил (data/mn_aimag.geojson — ҮСХ, OCHA HDX, CC BY-IGO) ---------- */
+  const GEO = { fc: null, failed: false, p: null };
+  function loadGeo() {
+    if (!GEO.p) {
+      GEO.p = fetch('/data/mn_aimag.geojson?v=20261217', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((fc) => { GEO.fc = fc; }).catch(() => { GEO.failed = true; });
+    }
+    return GEO.p;
+  }
+  /* Жижиг нэгжийн нэрийг мөргөлдөхөөс сэргийлж шилжүүлэх цэг [уртраг, өргөрөг] */
+  const LABEL_AT = { 'Төв': [105.45, 46.95], 'Сэлэнгэ': [107.6, 49.3], 'Булган': [102.85, 48.45], 'Хэнтий': [110.3, 47.6] };
+  const SMALL = new Set(['Улаанбаатар', 'Орхон', 'Дархан-Уул', 'Говьсүмбэр']);
+  const SMALL_DX = { 'Улаанбаатар': [10, 5, 'start'], 'Орхон': [-10, 5, 'end'], 'Дархан-Уул': [-6, -9, 'end'], 'Говьсүмбэр': [10, 5, 'start'] };
+
   function summarize(rows) {
     const f = rows.filter((r) => r.gender === 'Эмэгтэй').length, m = rows.filter((r) => r.gender === 'Эрэгтэй').length;
     const ages = rows.map((r) => r.age).filter((a) => a != null);
@@ -151,6 +166,8 @@
 
     /* Хавтан газрын зураг: 21 аймаг + УБ; сонгоогүй бүсийн аймаг бүдгэрнэ */
     function tileMap() {
+      if (GEO.fc && window.d3 && window.d3.geoPath) return geoMap();
+      if (!GEO.failed && window.d3) loadGeo().then(() => { if (GEO.fc && st.data) render(); });
       const c = card('Аймгаар — газрын зураг', 'Схемчилсэн байрлал. Аймаг дээр дарж сонгоно.', 'ag-mapcard');
       const counts = new Map(AIM.map((a) => [a.name, all().filter((r) => r.aimag === a.name)]));
       const max = Math.max(1, ...[...counts.values()].map((v) => v.length));
@@ -172,6 +189,60 @@
       const leg = el('div', 'ag-legend');
       leg.append(el('span', null, '0'), Object.assign(el('i', 'ag-ramp'), { title: 'Ахлагчийн тоо' }), el('span', null, int(max)), el('span', 'ag-legend-z', 'Саарал — бүртгэлгүй · бүдэг — сонголтоос гадуур'));
       c.append(grid, leg);
+      return c;
+    }
+
+    /* Жинхэнэ хилтэй газрын зураг (d3): ахлагчийн тоогоор нэг өнгөний эрчим; сонголтоос гадуурх аймаг бүдгэрнэ */
+    function geoMap() {
+      const d3 = window.d3;
+      const c = card('Аймгаар — газрын зураг', 'Аймаг дээр дарж сонгоно. Өнгө — ахлагчийн тоо.', 'ag-mapcard');
+      const W = 960, H = 470;
+      const counts = new Map(AIM.map((a) => [a.name, all().filter((r) => r.aimag === a.name)]));
+      const max = Math.max(1, ...[...counts.values()].map((v) => v.length));
+      const proj = d3.geoConicEqualArea().parallels([43, 50]).rotate([-104, 0]).fitExtent([[8, 8], [W - 8, H - 8]], GEO.fc);
+      const path = d3.geoPath(proj);
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'ag-geo'); svg.setAttribute('role', 'group');
+      svg.setAttribute('aria-label', 'Монгол Улсын аймгуудын газрын зураг, ахлагчийн тоогоор');
+      const gShapes = document.createElementNS(NS, 'g'), gTop = document.createElementNS(NS, 'g'), gLab = document.createElementNS(NS, 'g');
+      gLab.setAttribute('class', 'ag-geo-labels'); gLab.setAttribute('aria-hidden', 'true');
+      const fillOf = (n) => (n ? `color-mix(in oklab, var(--series-1) ${14 + Math.round(86 * Math.sqrt(n / max))}%, var(--color-panel))` : 'var(--color-bg)');
+      const feats = GEO.fc.features.slice().sort((a, b) => (SMALL.has(a.properties.name) ? 1 : 0) - (SMALL.has(b.properties.name) ? 1 : 0));
+      feats.forEach((f) => {
+        const name = f.properties.name; const a = AIM.find((x) => x.name === name); if (!a) return;
+        const v = counts.get(name) || [], n = v.length;
+        const sel = st.aimag === name;
+        const dim = (st.region && a.region !== st.region) || (st.aimag && !sel);
+        const pe = document.createElementNS(NS, 'path');
+        pe.setAttribute('d', path(f));
+        pe.setAttribute('class', `ag-geo-a${n ? '' : ' is-zero'}${sel ? ' is-sel' : ''}${dim ? ' is-dim' : ''}`);
+        pe.style.fill = fillOf(n);
+        pe.setAttribute('tabindex', '0'); pe.setAttribute('role', 'button');
+        pe.setAttribute('aria-label', `${name} (${a.region}): ${n} ахлагч`); pe.setAttribute('aria-pressed', String(sel));
+        hover(pe, () => { const s2 = summarize(v); return [name, a.region, `${int(n)} ахлагч · ${pct(n, all().length)}%`, n ? `Эмэгтэй ${pct(s2.f, s2.f + s2.m)}% · дундаж нас ${s2.avgAge == null ? '—' : s2.avgAge.toFixed(1)}` : 'Бүртгэл алга', `Талбай ${int(f.properties.km2)} км²`]; });
+        const go = () => (sel ? setSel({ aimag: '', soum: '' }) : setSel({ aimag: name, region: a.region, soum: '' }));
+        pe.addEventListener('click', go); pe.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        (sel ? gTop : gShapes).append(pe);
+        // Шошго: нэр + тоо (жижиг нэгжид дугуй тэмдэг)
+        const [x, y] = LABEL_AT[name] ? proj(LABEL_AT[name]) : path.centroid(f);
+        const g = document.createElementNS(NS, 'g'); g.setAttribute('class', `ag-geo-l${dim ? ' is-dim' : ''}`);
+        const t = (cls, tx, dx, dy, anchor) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', cls); e.setAttribute('x', String(x + dx)); e.setAttribute('y', String(y + dy)); e.setAttribute('text-anchor', anchor || 'middle'); e.textContent = tx; g.append(e); };
+        if (SMALL.has(name)) {
+          const [dx, dy, anc] = SMALL_DX[name];
+          const ci = document.createElementNS(NS, 'circle'); ci.setAttribute('cx', String(x)); ci.setAttribute('cy', String(y)); ci.setAttribute('r', '4');
+          ci.setAttribute('class', 'ag-geo-dot'); g.append(ci);
+          t('ag-geo-sn', `${a.short} ${n ? int(n) : '—'}`, dx, dy, anc);
+        } else {
+          t('ag-geo-n', a.short, 0, -5); t('ag-geo-v', n ? int(n) : '—', 0, 15);
+        }
+        gLab.append(g);
+      });
+      svg.append(gShapes, gTop, gLab);
+      const leg = el('div', 'ag-legend');
+      leg.append(el('span', null, '0'), Object.assign(el('i', 'ag-ramp'), { title: 'Ахлагчийн тоо' }), el('span', null, int(max)), el('span', 'ag-legend-z', 'Саарал — бүртгэлгүй · бүдэг — сонголтоос гадуур'));
+      const src = el('p', 'ag-geo-src', 'Хил: ҮСХ, НҮБ-ын OCHA HDX (COD-AB, CC BY-IGO). Хялбаршуулсан — төлөвлөлт, судалгааны зориулалттай.');
+      c.append(svg, leg, src);
       return c;
     }
 

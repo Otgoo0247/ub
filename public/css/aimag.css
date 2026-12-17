@@ -109,3 +109,19 @@
 .ag-dash .ag-dash-link:hover{text-decoration:underline}
 .ag-dash .ub-card{box-shadow:none}
 .ag-dash > #ub-aimag-body .ag-card,.ag-dash .ag-filterwrap{border:1px solid var(--color-border-line)}
+/* Жинхэнэ хилтэй газрын зураг */
+.ag-geo{display:block;width:100%;height:auto;max-height:560px}
+.ag-geo-a{stroke:var(--color-panel);stroke-width:1.2;stroke-linejoin:round;cursor:pointer;transition:opacity .15s}
+.ag-geo-a:hover{stroke:var(--color-fg);stroke-width:1.6}
+.ag-geo-a:focus-visible{outline:none;stroke:var(--color-fg);stroke-width:2.5}
+.ag-geo-a.is-sel{stroke:var(--color-fg);stroke-width:2.8}
+.ag-geo-a.is-dim{opacity:.3}
+.ag-geo-a.is-dim:hover{opacity:.55}
+.ag-geo-labels{pointer-events:none}
+.ag-geo-l text{fill:var(--color-fg);paint-order:stroke;stroke:var(--color-panel);stroke-width:3px;stroke-linejoin:round}
+.ag-geo-l.is-dim{opacity:.35}
+.ag-geo-n{font-size:13.5px;font-weight:700}
+.ag-geo-v{font-size:18px;font-weight:850;font-variant-numeric:tabular-nums}
+.ag-geo-sn{font-size:13px;font-weight:800}
+.ag-geo-dot{fill:var(--color-fg);stroke:var(--color-panel);stroke-width:1.5}
+.ag-geo-src{margin:0;font-size:11px;color:var(--color-fg-muted)}
