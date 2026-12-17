@@ -125,3 +125,19 @@
 .ag-geo-sn{font-size:13px;font-weight:800}
 .ag-geo-dot{fill:var(--color-fg);stroke:var(--color-panel);stroke-width:1.5}
 .ag-geo-src{margin:0;font-size:11px;color:var(--color-fg-muted)}
+/* Бүсийн хил, сумын түвшин */
+.ag-geo-rb{fill:none;stroke:var(--color-fg);stroke-width:1.6;stroke-linejoin:round;pointer-events:none;opacity:.55}
+.ag-geo-rb.is-sel{stroke-width:2.6;opacity:.9}
+.ag-geo-s{stroke:var(--color-panel);stroke-width:.9;stroke-linejoin:round;cursor:pointer}
+.ag-geo-s:hover{stroke:var(--color-fg);stroke-width:1.4}
+.ag-geo-s:focus-visible{outline:none;stroke:var(--color-fg);stroke-width:2.2}
+.ag-geo-s.is-sel{stroke:var(--color-fg);stroke-width:2.4}
+.ag-geo-s.is-dim{opacity:.4}
+.ag-geo-ctx{fill:var(--color-bg);stroke:var(--color-panel);stroke-width:1;cursor:pointer;opacity:.8}
+.ag-geo-ctx:hover{fill:color-mix(in oklab,var(--color-fg) 8%,var(--color-bg))}
+.ag-geo.is-soum .ag-geo-n{font-size:12px}
+.ag-geo.is-soum .ag-geo-v{font-size:15px}
+.ag-geo-box{position:relative}
+.ag-geo-nav{position:absolute;left:0;top:0;display:flex;gap:6px}
+.ag-geo-up{appearance:none;font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);cursor:pointer;box-shadow:0 1px 3px rgba(11,12,16,.1)}
+.ag-geo-up:hover{border-color:var(--color-fg-muted)}

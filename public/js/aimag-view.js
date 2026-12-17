@@ -33,15 +33,42 @@
     node.addEventListener('blur', hideTip);
   }
 
-  /* ---------- Аймгийн хил (data/mn_aimag.geojson — ҮСХ, OCHA HDX, CC BY-IGO) ---------- */
-  const GEO = { fc: null, failed: false, p: null };
+  /* ---------- Хил: data/mn_admin.topo.json — 7 бүс, 21 аймаг + нийслэл, 330 сум + 9 дүүрэг ----------
+   * ҮСХ; НҮБ-ын OCHA HDX COD-AB v01 (CC BY-IGO). Бүсчлэл: УИХ-ын 2024 оны 64-р тогтоол. mapshaper-ээр 5% хялбаршуулсан. */
+  const GEO = { region: null, aimag: null, soum: null, failed: false, p: null };
   function loadGeo() {
     if (!GEO.p) {
-      GEO.p = fetch('/data/mn_aimag.geojson?v=20261217', { credentials: 'same-origin' })
+      GEO.p = fetch('/data/mn_admin.topo.json?v=20261217', { credentials: 'same-origin' })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((fc) => { GEO.fc = fc; }).catch(() => { GEO.failed = true; });
+        .then((topo) => {
+          const f = (k) => window.topojson.feature(topo, topo.objects[k]);
+          GEO.region = f('region'); GEO.aimag = f('aimag'); GEO.soum = f('soum');
+          GEO.soumsOf = new Map();
+          GEO.soum.features.forEach((x) => { const a = x.properties.aimag; if (!GEO.soumsOf.has(a)) GEO.soumsOf.set(a, []); GEO.soumsOf.get(a).push(x); });
+        }).catch(() => { GEO.failed = true; });
     }
     return GEO.p;
+  }
+  const geoReady = () => !!(GEO.aimag && window.d3 && window.d3.geoPath);
+  /* Сумын нэрийг хилийн өгөгдлийн нэртэй тааруулна: яг адил → эхлэл → 2 хүртэл үсгийн зөрүү */
+  const sq = (x) => String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/[\s\-–—_.,()]/g, '');
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i += 1) {
+      let prev = d[0]; d[0] = i;
+      for (let j = 1; j <= b.length; j += 1) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+    }
+    return d[b.length];
+  }
+  function canonSoum(aimag, soum) {
+    const list = GEO.soumsOf && GEO.soumsOf.get(aimag);
+    if (!list || !soum) return null;
+    const q = sq(soum);
+    const names = list.map((x) => x.properties.name);
+    return names.find((n) => sq(n) === q)
+      || (q.length >= 4 && names.find((n) => sq(n).startsWith(q) || q.startsWith(sq(n))))
+      || (q.length >= 6 && names.find((n) => lev(sq(n), q) <= 2)) || null;
   }
   /* Жижиг нэгжийн нэрийг мөргөлдөхөөс сэргийлж шилжүүлэх цэг [уртраг, өргөрөг] */
   const LABEL_AT = { 'Төв': [105.45, 46.95], 'Сэлэнгэ': [107.6, 49.3], 'Булган': [102.85, 48.45], 'Хэнтий': [110.3, 47.6] };
@@ -64,7 +91,9 @@
     const regionOf = (aimag) => (AIM.find((a) => a.name === aimag) || {}).region || '';
     const st = { data: null, region: '', aimag: '', soum: '', q: '', gender: '', limit: PAGE };
     const all = () => (st.data && st.data.rows) || [];
-    const soumKey = (r) => r.soum || NOSOUM;
+    const soumKey = (r) => r.soumC || r.soum || NOSOUM;
+    /* Хил ачаалагдсан бол сумын нэрийг жигдэлнэ (r.soumC) */
+    function canonAll() { if (!GEO.soumsOf) return; all().forEach((r) => { if (r.aimag && r.soum && r.soumC === undefined) r.soumC = canonSoum(r.aimag, r.soum) || null; }); }
     const soumLabel = (k, aimag) => (k === NOSOUM ? `${aimag === 'Улаанбаатар' ? 'Дүүрэг' : 'Сум'} тодорхойгүй` : k);
     const unitWord = (aimag) => (aimag === 'Улаанбаатар' ? 'дүүрэг' : 'сум');
 
@@ -145,8 +174,9 @@
       const filtered = st.region || st.aimag || st.soum;
       let cover;
       if (st.aimag && st.aimag !== UNK) {
-        const n = new Set(scope('aimag').filter((r) => r.soum).map((r) => r.soum)).size;
-        cover = k(`Хамарсан ${unitWord(st.aimag)}`, int(n), unitWord(st.aimag), `${st.aimag} — ахлагчтай ${unitWord(st.aimag)}`);
+        const n = new Set(scope('aimag').filter((r) => r.soum).map(soumKey)).size;
+        const total = (GEO.soumsOf && GEO.soumsOf.get(st.aimag) || []).length;
+        cover = k(`Хамарсан ${unitWord(st.aimag)}`, int(n), total ? `/ ${total}` : unitWord(st.aimag), `${st.aimag} — ахлагчтай ${unitWord(st.aimag)}`);
       } else {
         const pool = AIM.filter((a) => a.name !== 'Улаанбаатар' && (!st.region || a.region === st.region));
         const n = pool.filter((a) => all().some((r) => r.aimag === a.name)).length;
@@ -166,8 +196,8 @@
 
     /* Хавтан газрын зураг: 21 аймаг + УБ; сонгоогүй бүсийн аймаг бүдгэрнэ */
     function tileMap() {
-      if (GEO.fc && window.d3 && window.d3.geoPath) return geoMap();
-      if (!GEO.failed && window.d3) loadGeo().then(() => { if (GEO.fc && st.data) render(); });
+      if (geoReady()) return geoMap();
+      if (!GEO.failed && window.d3 && window.topojson) loadGeo().then(() => { if (GEO.aimag && st.data) { canonAll(); render(); } });
       const c = card('Аймгаар — газрын зураг', 'Схемчилсэн байрлал. Аймаг дээр дарж сонгоно.', 'ag-mapcard');
       const counts = new Map(AIM.map((a) => [a.name, all().filter((r) => r.aimag === a.name)]));
       const max = Math.max(1, ...[...counts.values()].map((v) => v.length));
@@ -192,64 +222,107 @@
       return c;
     }
 
-    /* Жинхэнэ хилтэй газрын зураг (d3): ахлагчийн тоогоор нэг өнгөний эрчим; сонголтоос гадуурх аймаг бүдгэрнэ */
+    /* Жинхэнэ хилтэй газрын зураг (d3). Түвшин: улс (аймаг + бүсийн хил) → бүс (томруулна) → аймаг (сумаар) → сум */
     function geoMap() {
-      const d3 = window.d3;
-      const c = card('Аймгаар — газрын зураг', 'Аймаг дээр дарж сонгоно. Өнгө — ахлагчийн тоо.', 'ag-mapcard');
+      const d3 = window.d3, NS = 'http://www.w3.org/2000/svg';
       const W = 960, H = 470;
-      const counts = new Map(AIM.map((a) => [a.name, all().filter((r) => r.aimag === a.name)]));
-      const max = Math.max(1, ...[...counts.values()].map((v) => v.length));
-      const proj = d3.geoConicEqualArea().parallels([43, 50]).rotate([-104, 0]).fitExtent([[8, 8], [W - 8, H - 8]], GEO.fc);
+      const atAimag = st.aimag && st.aimag !== UNK;
+      const ub = st.aimag === 'Улаанбаатар';
+      const c = card(atAimag ? `${ub ? 'Дүүргээр' : 'Сумаар'} — ${st.aimag}` : st.region ? `Аймгаар — ${st.region}` : 'Аймгаар — газрын зураг',
+        atAimag ? `${ub ? 'Дүүрэг' : 'Сум'} дээр дарж сонгоно. Өнгө — ахлагчийн тоо.` : 'Аймаг дээр дарж сонгоно. Өнгө — ахлагчийн тоо. Бараан шугам — бүсийн хил.', 'ag-mapcard');
+      const aimagF = GEO.aimag.features, regionF = GEO.region.features;
+      const focus = atAimag ? aimagF.find((f) => f.properties.aimag === st.aimag)
+        : st.region ? regionF.find((f) => f.properties.region === st.region) : null;
+      const proj = d3.geoConicEqualArea().parallels([43, 50]).rotate([-104, 0])
+        .fitExtent([[12, 12], [W - 12, H - 12]], focus || GEO.aimag);
       const path = d3.geoPath(proj);
-      const NS = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'ag-geo'); svg.setAttribute('role', 'group');
-      svg.setAttribute('aria-label', 'Монгол Улсын аймгуудын газрын зураг, ахлагчийн тоогоор');
-      const gShapes = document.createElementNS(NS, 'g'), gTop = document.createElementNS(NS, 'g'), gLab = document.createElementNS(NS, 'g');
-      gLab.setAttribute('class', 'ag-geo-labels'); gLab.setAttribute('aria-hidden', 'true');
-      const fillOf = (n) => (n ? `color-mix(in oklab, var(--series-1) ${14 + Math.round(86 * Math.sqrt(n / max))}%, var(--color-panel))` : 'var(--color-bg)');
-      const feats = GEO.fc.features.slice().sort((a, b) => (SMALL.has(a.properties.name) ? 1 : 0) - (SMALL.has(b.properties.name) ? 1 : 0));
-      feats.forEach((f) => {
-        const name = f.properties.name; const a = AIM.find((x) => x.name === name); if (!a) return;
-        const v = counts.get(name) || [], n = v.length;
-        const sel = st.aimag === name;
-        const dim = (st.region && a.region !== st.region) || (st.aimag && !sel);
-        const pe = document.createElementNS(NS, 'path');
-        pe.setAttribute('d', path(f));
-        pe.setAttribute('class', `ag-geo-a${n ? '' : ' is-zero'}${sel ? ' is-sel' : ''}${dim ? ' is-dim' : ''}`);
-        pe.style.fill = fillOf(n);
-        pe.setAttribute('tabindex', '0'); pe.setAttribute('role', 'button');
-        pe.setAttribute('aria-label', `${name} (${a.region}): ${n} ахлагч`); pe.setAttribute('aria-pressed', String(sel));
-        hover(pe, () => { const s2 = summarize(v); return [name, a.region, `${int(n)} ахлагч · ${pct(n, all().length)}%`, n ? `Эмэгтэй ${pct(s2.f, s2.f + s2.m)}% · дундаж нас ${s2.avgAge == null ? '—' : s2.avgAge.toFixed(1)}` : 'Бүртгэл алга', `Талбай ${int(f.properties.km2)} км²`]; });
-        const go = () => (sel ? setSel({ aimag: '', soum: '' }) : setSel({ aimag: name, region: a.region, soum: '' }));
-        pe.addEventListener('click', go); pe.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-        (sel ? gTop : gShapes).append(pe);
-        // Шошго: нэр + тоо (жижиг нэгжид дугуй тэмдэг)
-        const [x, y] = LABEL_AT[name] ? proj(LABEL_AT[name]) : path.centroid(f);
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', `ag-geo${atAimag ? ' is-soum' : ''}`); svg.setAttribute('role', 'group');
+      svg.setAttribute('aria-label', atAimag ? `${st.aimag} — ${ub ? 'дүүрэг' : 'сум'}ын газрын зураг` : 'Монгол Улсын аймгуудын газрын зураг, ахлагчийн тоогоор');
+      const layer = (cls) => { const g = document.createElementNS(NS, 'g'); if (cls) g.setAttribute('class', cls); svg.append(g); return g; };
+      const gBase = layer(), gUnits = layer(), gReg = layer('ag-geo-reg'), gTop = layer(), gLab = layer('ag-geo-labels');
+      gLab.setAttribute('aria-hidden', 'true');
+      const fillOf = (n, max) => (n ? `color-mix(in oklab, var(--series-1) ${14 + Math.round(86 * Math.sqrt(n / max))}%, var(--color-panel))` : 'var(--color-bg)');
+      const mkPath = (f, cls) => { const pe = document.createElementNS(NS, 'path'); pe.setAttribute('d', path(f)); pe.setAttribute('class', cls); return pe; };
+      const label = (x, y, name, n, small, dx, dy, anc, dim) => {
         const g = document.createElementNS(NS, 'g'); g.setAttribute('class', `ag-geo-l${dim ? ' is-dim' : ''}`);
-        const t = (cls, tx, dx, dy, anchor) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', cls); e.setAttribute('x', String(x + dx)); e.setAttribute('y', String(y + dy)); e.setAttribute('text-anchor', anchor || 'middle'); e.textContent = tx; g.append(e); };
-        if (SMALL.has(name)) {
-          const [dx, dy, anc] = SMALL_DX[name];
-          const ci = document.createElementNS(NS, 'circle'); ci.setAttribute('cx', String(x)); ci.setAttribute('cy', String(y)); ci.setAttribute('r', '4');
-          ci.setAttribute('class', 'ag-geo-dot'); g.append(ci);
-          t('ag-geo-sn', `${a.short} ${n ? int(n) : '—'}`, dx, dy, anc);
-        } else {
-          t('ag-geo-n', a.short, 0, -5); t('ag-geo-v', n ? int(n) : '—', 0, 15);
-        }
+        const t = (cls, tx, ddx, ddy, a) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', cls); e.setAttribute('x', String(x + ddx)); e.setAttribute('y', String(y + ddy)); e.setAttribute('text-anchor', a || 'middle'); e.textContent = tx; g.append(e); };
+        if (small) {
+          const ci = document.createElementNS(NS, 'circle'); ci.setAttribute('cx', String(x)); ci.setAttribute('cy', String(y)); ci.setAttribute('r', '4'); ci.setAttribute('class', 'ag-geo-dot'); g.append(ci);
+          t('ag-geo-sn', `${name} ${n ? int(n) : '—'}`, dx, dy, anc);
+        } else { t('ag-geo-n', name, 0, -5); t('ag-geo-v', n ? int(n) : '—', 0, 15); }
         gLab.append(g);
-      });
-      svg.append(gShapes, gTop, gLab);
+      };
+      const interact = (pe, label2, lines, go, sel) => {
+        pe.setAttribute('tabindex', '0'); pe.setAttribute('role', 'button'); pe.setAttribute('aria-label', label2); pe.setAttribute('aria-pressed', String(!!sel));
+        hover(pe, lines);
+        pe.addEventListener('click', go); pe.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      };
+      let max = 1;
+      if (!atAimag) {
+        /* Улс / бүс: аймгууд */
+        const counts = new Map(AIM.map((a) => [a.name, all().filter((r) => r.aimag === a.name)]));
+        max = Math.max(1, ...[...counts.values()].map((v) => v.length));
+        aimagF.slice().sort((a, b) => (SMALL.has(a.properties.aimag) ? 1 : 0) - (SMALL.has(b.properties.aimag) ? 1 : 0)).forEach((f) => {
+          const name = f.properties.aimag; const a = AIM.find((x) => x.name === name); if (!a) return;
+          const v = counts.get(name) || [], n = v.length, dim = st.region && a.region !== st.region;
+          const pe = mkPath(f, `ag-geo-a${n ? '' : ' is-zero'}${dim ? ' is-dim' : ''}`); pe.style.fill = fillOf(n, max);
+          interact(pe, `${name} (${a.region}): ${n} ахлагч`,
+            () => { const s2 = summarize(v); return [name, a.region, `${int(n)} ахлагч · ${pct(n, all().length)}%`, n ? `Эмэгтэй ${pct(s2.f, s2.f + s2.m)}% · дундаж нас ${s2.avgAge == null ? '—' : s2.avgAge.toFixed(1)}` : 'Бүртгэл алга', `${(GEO.soumsOf.get(name) || []).length} ${name === 'Улаанбаатар' ? 'дүүрэг' : 'сум'}`]; },
+            () => setSel({ aimag: name, region: a.region, soum: '' }));
+          gUnits.append(pe);
+          const small = SMALL.has(name) && !st.region;
+          const [x, y] = !st.region && LABEL_AT[name] ? proj(LABEL_AT[name]) : path.centroid(f);
+          if (!dim || !st.region) label(x, y, small ? a.short : (st.region ? name : a.short), n, small, ...(SMALL_DX[name] || [0, 0, 'middle']), dim);
+        });
+        regionF.forEach((f) => { const pe = mkPath(f, `ag-geo-rb${st.region === f.properties.region ? ' is-sel' : ''}`); gReg.append(pe); });
+      } else {
+        /* Аймаг: сумууд (+ эргэн тойрны аймгууд бүдгээр) */
+        aimagF.forEach((f) => {
+          if (f.properties.aimag === st.aimag) return;
+          const pe = mkPath(f, 'ag-geo-ctx'); const name = f.properties.aimag; const a = AIM.find((x) => x.name === name);
+          interact(pe, `${name} руу шилжих`, () => [name, 'Дарж энэ аймаг руу шилжинэ'], () => setSel({ aimag: name, region: a ? a.region : '', soum: '' }));
+          gBase.append(pe);
+        });
+        const feats = GEO.soumsOf.get(st.aimag) || [];
+        const rows = scope('aimag');
+        const counts = new Map(feats.map((f) => [f.properties.name, rows.filter((r) => soumKey(r) === f.properties.name)]));
+        max = Math.max(1, ...[...counts.values()].map((v) => v.length));
+        const areaMin = Math.min(...feats.map((f) => path.area(f)));
+        feats.forEach((f) => {
+          const name = f.properties.name, v = counts.get(name) || [], n = v.length, sel = st.soum === name, dim = st.soum && !sel;
+          const pe = mkPath(f, `ag-geo-s${n ? '' : ' is-zero'}${sel ? ' is-sel' : ''}${dim ? ' is-dim' : ''}`); pe.style.fill = fillOf(n, max);
+          interact(pe, `${name}: ${n} ахлагч`,
+            () => { const s2 = summarize(v); return [name, `${st.aimag} · ${int(f.properties.km2)} км²`, `${int(n)} ахлагч · ${pct(n, rows.length)}%`, n ? `Эмэгтэй ${pct(s2.f, s2.f + s2.m)}% · дундаж нас ${s2.avgAge == null ? '—' : s2.avgAge.toFixed(1)}` : 'Бүртгэл алга']; },
+            () => setSel({ soum: sel ? '' : name }), sel);
+          (sel ? gTop : gUnits).append(pe);
+          const big = path.area(f) > Math.max(900, areaMin * 2);
+          if (n || sel || big) { const [x, y] = path.centroid(f); if (Number.isFinite(x)) label(x, y, name, n, !big, 0, -9, 'middle', dim); }
+        });
+        const out = aimagF.find((f) => f.properties.aimag === st.aimag);
+        if (out) gReg.append(mkPath(out, 'ag-geo-rb is-sel'));
+      }
       const leg = el('div', 'ag-legend');
-      leg.append(el('span', null, '0'), Object.assign(el('i', 'ag-ramp'), { title: 'Ахлагчийн тоо' }), el('span', null, int(max)), el('span', 'ag-legend-z', 'Саарал — бүртгэлгүй · бүдэг — сонголтоос гадуур'));
-      const src = el('p', 'ag-geo-src', 'Хил: ҮСХ, НҮБ-ын OCHA HDX (COD-AB, CC BY-IGO). Хялбаршуулсан — төлөвлөлт, судалгааны зориулалттай.');
-      c.append(svg, leg, src);
+      leg.append(el('span', null, '0'), Object.assign(el('i', 'ag-ramp'), { title: 'Ахлагчийн тоо' }), el('span', null, int(max)),
+        el('span', 'ag-legend-z', atAimag ? `Саарал — ахлагчгүй ${ub ? 'дүүрэг' : 'сум'} · эргэн тойрны аймаг дээр дарж шилжинэ` : 'Саарал — бүртгэлгүй · бүдэг — сонголтоос гадуур'));
+      const nav = el('div', 'ag-geo-nav');
+      if (st.region || atAimag) {
+        const toRegion = atAimag && st.region && (REG.find((r) => r.name === st.region) || { aimags: [] }).aimags.length > 1; // УБ-ын бүс нэг нэгжтэй
+        const up = el('button', 'ag-geo-up', toRegion ? `← ${st.region}` : '← Бүх улс'); up.type = 'button';
+        up.addEventListener('click', () => (toRegion ? setSel({ aimag: '', soum: '' }) : setSel({ region: '', aimag: '', soum: '' })));
+        nav.append(up);
+      }
+      const box = el('div', 'ag-geo-box'); box.append(svg, nav);
+      const src = el('p', 'ag-geo-src', 'Хил: ҮСХ, НҮБ-ын OCHA HDX (COD-AB, CC BY-IGO). Бүсчлэл: УИХ-ын 2024 оны 64-р тогтоол. Хялбаршуулсан — төлөвлөлт, судалгааны зориулалттай.');
+      c.append(box, leg, src);
       return c;
     }
 
     /* Эрэмбэ: сонголтоор түвшин солигдоно (аймаг → сум/дүүрэг) */
     function groupsForLevel() {
       if (st.aimag && st.aimag !== UNK) {
-        const m = new Map(); scope('aimag').forEach((r) => { const k = soumKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+        const m = new Map(); ((GEO.soumsOf && GEO.soumsOf.get(st.aimag)) || []).forEach((x) => m.set(x.properties.name, []));
+        scope('aimag').forEach((r) => { const k = soumKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
         return { level: 'soum', title: `${st.aimag === 'Улаанбаатар' ? 'Дүүргийн' : 'Сумын'} эрэмбэ — ${st.aimag}`, items: [...m.entries()].map(([k, v]) => ({ key: k, label: soumLabel(k, st.aimag), rows: v })) };
       }
       const pool = AIM.filter((a) => !st.region || a.region === st.region);
@@ -357,7 +430,7 @@
       const W = [5, 16, 16, 6, 10, 13, 14, 16, 20, 10, 11, 12, 20, 10, 8, 40, 36];
       const slug = w === 'Бүх аймаг' ? 'buh' : w.replace(/[^\p{L}\p{N}]+/gu, '_');
       window.UBXlsx.download(`akhlagch_${slug}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Ахлагчид', HEAD,
-        list.map((r, i) => [i + 1, r.last, r.first, r.age, r.gender || '', regionOf(r.aimag), r.aimag, r.soum, r.bag, r.cell, r.phone, r.status, r.move, r.year, r.anket, r.fb || r.fbName || '', r.ig || r.igName || '']), W);
+        list.map((r, i) => [i + 1, r.last, r.first, r.age, r.gender || '', regionOf(r.aimag), r.aimag, r.soumC || r.soum, r.bag, r.cell, r.phone, r.status, r.move, r.year, r.anket, r.fb || r.fbName || '', r.ig || r.igName || '']), W);
     }
 
     function people() {
@@ -392,7 +465,7 @@
           const age = el('td', 'n', r.age == null ? '—' : String(r.age)); if (r.ageSrc === 'reg') { age.title = 'Регистрийн дугаараас тооцсон'; age.classList.add('ag-derived'); }
           const gen = el('td', null, r.gender || '—'); if (r.genderSrc === 'reg') { gen.title = 'Регистрийн дугаараас тооцсон'; gen.classList.add('ag-derived'); }
           row.append(el('td', 'n', String(i + 1)), el('td', 'adm-name', `${r.last} ${r.first}`.trim()), age, gen, el('td', null, r.aimag || '—'),
-            el('td', null, r.soum || '—'), el('td', null, r.bag || '—'), ph, so, el('td', null, r.status || '—'), el('td', null, r.move || '—'), el('td', 'n', r.anket == null ? '—' : `${r.anket}%`));
+            el('td', null, r.soumC || r.soum || '—'), el('td', null, r.bag || '—'), ph, so, el('td', null, r.status || '—'), el('td', null, r.move || '—'), el('td', 'n', r.anket == null ? '—' : `${r.anket}%`));
           tb.append(row);
         });
         t.append(thead, tb); wrap.append(t);
@@ -430,6 +503,7 @@
     return {
       set(data) {
         st.data = data && Array.isArray(data.rows) ? data : { meta: null, rows: [] };
+        canonAll();
         if (st.aimag && st.aimag !== UNK && !all().some((r) => r.aimag === st.aimag)) Object.assign(st, { aimag: '', soum: '' });
         render();
       },
