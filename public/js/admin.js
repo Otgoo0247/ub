@@ -26,13 +26,14 @@
   const fbLink = (url) => { if (!/^https:\/\/(www\.)?(facebook\.com|fb\.com|fb\.me)\//.test(url || '')) return null; const a = el('a', 'adm-fb', 'f'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = `Facebook: ${url}`; a.setAttribute('aria-label', 'Facebook профайл'); return a; };
 
   /* ---------- Табууд ---------- */
-  const TABS = { people: ['tab-people', 'adm-people', 'urisan'], ann: ['tab-ann', 'adm-ann', 'zarlal'], cfg: ['tab-cfg', 'adm-cfg', 'tokhirgoo'], att: ['tab-att', 'adm-att', 'irts'], cred: ['tab-cred', 'adm-cred', 'erh'] };
+  const TABS = { people: ['tab-people', 'adm-people', 'urisan'], ann: ['tab-ann', 'adm-ann', 'zarlal'], cfg: ['tab-cfg', 'adm-cfg', 'tokhirgoo'], att: ['tab-att', 'adm-att', 'irts'], cred: ['tab-cred', 'adm-cred', 'erh'], aimag: ['tab-aimag', 'adm-aimag', 'aimag'] };
   function show(name, push) {
     Object.entries(TABS).forEach(([k, [t, p]]) => { $(t).setAttribute('aria-selected', String(k === name)); $(p).hidden = k !== name; });
     if (name === 'ann' && window.UBAnnAdmin) { window.UBAnnAdmin.mount($('adm-ann-box')); }
     if (name === 'cfg') loadCfg();
     if (name === 'att') loadAtt();
     if (name === 'cred') loadCred();
+    if (name === 'aimag' && window.UBAimag) window.UBAimag.mount();
     if (push) history.replaceState(null, '', `#${TABS[name][2]}`);
   }
   $('tab-people').addEventListener('click', () => show('people', true));
@@ -40,6 +41,7 @@
   $('tab-cfg').addEventListener('click', () => show('cfg', true));
   $('tab-att').addEventListener('click', () => show('att', true));
   $('tab-cred').addEventListener('click', () => show('cred', true));
+  $('tab-aimag').addEventListener('click', () => show('aimag', true));
   const startTab = Object.keys(TABS).find((k) => `#${TABS[k][2]}` === location.hash) || 'people';
 
   /* ---------- Тохиргоо: Facebook групп ---------- */

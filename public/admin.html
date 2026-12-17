@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/ann.css?v=20261120-25">
   <link rel="stylesheet" href="css/me.css?v=20261120-8">
   <link rel="stylesheet" href="css/irts.css?v=20261120-25">
-  <link rel="stylesheet" href="css/admin.css?v=20261120-25">
+  <link rel="stylesheet" href="css/admin.css?v=20261217-2">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
   <script src="js/tree.js?v=20261120-25" defer></script>
   <script src="js/xlsx-lite.js?v=20261120-25" defer></script>
@@ -26,7 +26,10 @@
   <script src="js/announce.js?v=20261120-25" defer></script>
   <script src="js/session.js?v=20261120-25" defer></script>
   <script src="js/minimap.js?v=20261120-25" defer></script>
-  <script src="js/admin.js?v=20261120-25" defer></script>
+  <script src="js/xlsx-read.js?v=20261217-2" defer></script>
+  <script src="js/leaders-clean.js?v=20261217-2" defer></script>
+  <script src="js/admin-aimag.js?v=20261217-2" defer></script>
+  <script src="js/admin.js?v=20261217-1" defer></script>
 </head>
 <body data-require="admin">
   <main id="dash-root">
@@ -38,6 +41,7 @@
 
       <nav class="adm-tabs" role="tablist" aria-label="Админ хэсгүүд">
         <button type="button" role="tab" class="adm-tab" id="tab-people" aria-controls="adm-people" aria-selected="true">Урьсан хүмүүс</button>
+        <button type="button" role="tab" class="adm-tab" id="tab-aimag" aria-controls="adm-aimag" aria-selected="false">21 аймаг</button>
         <button type="button" role="tab" class="adm-tab" id="tab-ann" aria-controls="adm-ann" aria-selected="false">Үйл ажиллагааны зарлал</button>
         <button type="button" role="tab" class="adm-tab" id="tab-att" aria-controls="adm-att" aria-selected="false">Ирц</button>
         <button type="button" role="tab" class="adm-tab" id="tab-cred" aria-controls="adm-cred" aria-selected="false">Нэвтрэх эрх</button>
@@ -63,6 +67,21 @@
           <p class="adm-sum" id="adm-sum" role="status">Ачаалж байна…</p>
           <div id="adm-body"></div>
         </div>
+      </section>
+
+      <section class="adm-pane" id="adm-aimag" role="tabpanel" aria-labelledby="tab-aimag" hidden>
+        <div class="ub-card ag-head">
+          <div class="ag-headtx">
+            <h2 class="adm-h2">21 аймгийн ахлагчдын бүртгэл</h2>
+            <p class="adm-note" id="ag-meta">Ачаалж байна…</p>
+          </div>
+          <div class="ag-headbtns">
+            <label class="ub-mdlg-btn is-brand ag-upload"><input type="file" id="ag-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">⬆ Excel оруулах</label>
+            <button type="button" class="ub-xl-btn is-big" id="ag-xl" disabled>Excel-ээр татах</button>
+          </div>
+          <div class="ag-preview" id="ag-preview" hidden></div>
+        </div>
+        <div id="ag-body"></div>
       </section>
 
       <section class="adm-pane" id="adm-ann" role="tabpanel" aria-labelledby="tab-ann" hidden>
