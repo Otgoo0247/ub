@@ -19,6 +19,15 @@
     ['Дундговь', 'Дундговь', 6, 2], ['Говьсүмбэр', 'Г-Сүмбэр', 7, 2], ['Сүхбаатар', 'Сүхбаатар', 9, 2],
     ['Өмнөговь', 'Өмнөговь', 5, 3], ['Дорноговь', 'Дорноговь', 8, 3],
   ].map(([name, short, col, row]) => ({ name, short, col, row }));
+  /* Бүсчлэл (Бүсчилсэн хөгжлийн үзэл баримтлал): 4 бүс + нийслэл */
+  const REGIONS = [
+    { name: 'Баруун бүс', aimags: ['Баян-Өлгий', 'Говь-Алтай', 'Завхан', 'Увс', 'Ховд'] },
+    { name: 'Хангайн бүс', aimags: ['Архангай', 'Баянхонгор', 'Булган', 'Орхон', 'Өвөрхангай', 'Хөвсгөл'] },
+    { name: 'Төвийн бүс', aimags: ['Говьсүмбэр', 'Дархан-Уул', 'Дорноговь', 'Дундговь', 'Өмнөговь', 'Сэлэнгэ', 'Төв'] },
+    { name: 'Зүүн бүс', aimags: ['Дорнод', 'Сүхбаатар', 'Хэнтий'] },
+    { name: 'Улаанбаатар', aimags: ['Улаанбаатар'] },
+  ];
+  AIMAGS.forEach((a) => { a.region = (REGIONS.find((r) => r.aimags.includes(a.name)) || {}).name || ''; });
 
   const squash = (s) => String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е').replace(/[\s\-–—_.,()]/g, '');
   // Хайлтын түлхүүрүүд (урт нь эхэнд — «Говь-Алтай» нь «Алтай»-аас өмнө)
@@ -182,7 +191,7 @@
     return { rows: out, stats };
   }
 
-  const api = { clean, AIMAGS, aimagOf, UB_DISTRICTS };
+  const api = { clean, AIMAGS, REGIONS, aimagOf, UB_DISTRICTS };
   root.UBLeaders = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

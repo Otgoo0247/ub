@@ -1,0 +1,111 @@
+/* 21 аймаг + УБ — ахлагчдын харагдац (aimag-view.js). Админ хуудас ба үндсэн дашбоард хоёуланд. admin.css-ийн .adm-* ангиудыг ашиглана. */
+.ag-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.ag-headbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ag-upload{position:relative;overflow:hidden;cursor:pointer;display:inline-flex;align-items:center}
+.ag-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ag-preview{flex-basis:100%;padding:14px 16px;border-radius:14px;background:var(--ub-brand-soft,#FDECEC);border:1px solid color-mix(in oklab,var(--series-1) 25%,transparent);font-size:13.5px}
+.ag-preview p{margin:4px 0 0}
+.ag-preview-note{color:var(--color-fg-muted);font-size:12.5px}
+.ag-preview-btns{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px}
+.ag-preview-btns .ann-msg{margin-right:auto}
+#ag-body,#ub-aimag-body{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.ag-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:1100px){.ag-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.ag-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ag-kpi-note{flex-basis:100%;margin-top:4px;font-size:11.5px;color:var(--color-fg-muted)}
+.adm-kpi.is-brand .ag-kpi-note{color:rgba(255,255,255,.85)}
+.ag-prog{flex-basis:100%;display:block;height:6px;margin-top:8px;border-radius:999px;background:rgba(255,255,255,.3);overflow:hidden}
+.ag-prog i{display:block;height:100%;background:#fff;border-radius:999px}
+.ag-card{display:flex;flex-direction:column;gap:12px}
+.ag-cardhead{display:flex;flex-direction:column;gap:2px}
+.ag-h3{margin:0;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.ag-h3::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--series-1)}
+.ag-sub{margin:0 0 0 12px;font-size:12.5px;color:var(--color-fg-muted)}
+.ag-row{display:grid;gap:var(--cds-gap-lg)}
+.ag-row-map{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);align-items:start}
+@media (max-width:1000px){.ag-row-map{grid-template-columns:minmax(0,1fr)}}
+/* Хавтан газрын зураг */
+.ag-tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(4,auto);gap:6px}
+.ag-tile{--ag-fill:0%;appearance:none;font:inherit;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:4px;min-height:84px;padding:8px;border-radius:10px;min-width:0;overflow:hidden;border:1px solid transparent;cursor:pointer;text-align:left;
+  background:color-mix(in oklab,var(--series-1) var(--ag-fill),var(--color-panel));color:var(--color-fg);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--series-1) 18%,transparent)}
+.ag-tile.is-dark{color:#fff}
+.ag-tile.is-zero{background:var(--color-bg);box-shadow:inset 0 0 0 1px var(--color-border-line);color:var(--color-fg-muted)}
+.ag-tile:hover{filter:brightness(.97)}
+.ag-tile:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.ag-tile.is-sel{outline:3px solid var(--color-fg);outline-offset:2px}
+.ag-tile-n{font-size:11.5px;font-weight:700;line-height:1.15;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.ag-tile-v{font-size:20px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.ag-tile{min-height:52px;padding:5px}.ag-tile-n{font-size:9.5px}.ag-tile-v{font-size:15px}}
+.ag-legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--color-fg-muted);flex-wrap:wrap}
+.ag-ramp{display:inline-block;width:160px;height:10px;border-radius:999px;background:linear-gradient(90deg,color-mix(in oklab,var(--series-1) 14%,var(--color-panel)),var(--series-1))}
+.ag-legend-z{margin-left:auto}
+/* Эрэмбэ */
+.ag-rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:430px;overflow:auto}
+.ag-rank-b{appearance:none;font:inherit;width:100%;display:grid;grid-template-columns:22px minmax(86px,auto) minmax(40px,1fr) 34px 34px;align-items:center;gap:8px;padding:5px 6px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left;color:var(--color-fg)}
+.ag-rank-b:hover{background:var(--color-bg)}
+.ag-rank li.is-sel .ag-rank-b{background:var(--ub-brand-soft,#FDECEC)}
+.ag-rank li.is-zero .ag-rank-b{color:var(--color-fg-muted)}
+.ag-rank-i{font-size:11px;color:var(--color-fg-muted);text-align:right}
+.ag-rank-n{font-size:13px;font-weight:600;white-space:nowrap}
+.ag-rank-v{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.ag-rank-p{font-size:11.5px;color:var(--color-fg-muted);text-align:right;font-variant-numeric:tabular-nums}
+.ag-bar{display:block;height:8px;border-radius:999px;background:var(--color-bg);overflow:hidden}
+.ag-bar i{display:block;height:100%;min-width:2px;background:var(--series-1);border-radius:0 4px 4px 0}
+/* Хүн ам зүй */
+.ag-demo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--cds-gap-lg)}
+@media (max-width:1100px){.ag-demo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.ag-demo{grid-template-columns:minmax(0,1fr)}}
+.ag-split{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;background:var(--color-bg)}
+.ag-split i{display:block;min-width:2px}
+.ag-split-lg{display:flex;flex-direction:column;gap:8px}
+.ag-split-lg div{display:grid;grid-template-columns:12px 1fr auto;align-items:baseline;column-gap:8px;font-size:13px}
+.ag-split-lg div i{width:10px;height:10px;border-radius:3px;align-self:center}
+.ag-split-lg b{font-size:18px;font-weight:850}
+.ag-split-lg small{grid-column:2/-1;font-size:11.5px;color:var(--color-fg-muted)}
+.ag-foot{margin:0;font-size:11.5px;color:var(--color-fg-muted)}
+.ag-hb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ag-hb li{display:grid;grid-template-columns:minmax(64px,auto) minmax(40px,1fr) 30px 34px;align-items:center;gap:8px;font-size:12.5px}
+.ag-hb-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.ag-hb b{text-align:right;font-variant-numeric:tabular-nums}
+.ag-hb-p{text-align:right;color:var(--color-fg-muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+/* Хүснэгтүүд */
+.ag-table{min-width:760px}
+.ag-table tbody tr{cursor:pointer}
+.ag-table tr.is-sel td{background:var(--ub-brand-soft,#FDECEC)}
+.ag-table tfoot td{font-weight:800;border-top:2px solid var(--color-border-line)}
+.ag-ppl{min-width:1180px}
+.ag-soc{white-space:nowrap}
+.ag-soc .adm-fb{margin-left:0;margin-right:4px}
+.ag-ig{display:inline-flex;align-items:center;justify-content:center;width:22px;height:18px;border-radius:5px;background:linear-gradient(45deg,#F58529,#DD2A7B,#8134AF);color:#fff !important;font:800 10px/1 system-ui,sans-serif;text-decoration:none;vertical-align:1px}
+.ag-soc-t{font-size:11.5px;color:var(--color-fg-muted)}
+.ag-derived{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+/* Чанар */
+.ag-q{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 16px;font-size:13px}
+.ag-q b{color:var(--series-1);font-variant-numeric:tabular-nums}
+.ag-dupes{font-size:12.5px;color:var(--color-fg-muted)}
+.ag-dupes summary{cursor:pointer;font-weight:700}
+/* Tooltip */
+.ag-tip{position:fixed;z-index:9999;pointer-events:none;max-width:260px;padding:8px 10px;border-radius:10px;background:var(--color-fg);color:var(--color-panel);font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.ag-tip b{display:block;font-size:13px}
+/* Сонголтын мөр: Бүс → Аймаг → Сум */
+.ag-filterwrap{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:var(--cds-radius,16px);background:var(--color-panel);border:1px solid var(--color-border-line)}
+.ag-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px}
+.ag-filters .ub-field{flex:0 1 220px;min-width:160px}
+.ag-filters .dash-select{width:100%}
+.ag-filters .dash-select:disabled{opacity:.55}
+.ag-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ag-chip{appearance:none;font:inherit;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);cursor:pointer}
+.ag-chip b{font-size:11.5px;color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.ag-chip:hover{border-color:var(--color-fg-muted)}
+.ag-chip.is-on{background:var(--series-1);border-color:var(--series-1);color:#fff}
+.ag-chip.is-on b{color:rgba(255,255,255,.85)}
+.ag-tile.is-dim{opacity:.32}
+.ag-tile.is-dim:hover{opacity:.6}
+.ag-reg{font-size:12px;color:var(--color-fg-muted);white-space:nowrap}
+/* Үндсэн дашбоардын хэсэг */
+.ag-dash{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.ag-dash .ag-dash-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px}
+.ag-dash .ag-dash-link{font-size:13px;font-weight:700;color:var(--series-1);text-decoration:none;white-space:nowrap}
+.ag-dash .ag-dash-link:hover{text-decoration:underline}
+.ag-dash .ub-card{box-shadow:none}
+.ag-dash > #ub-aimag-body .ag-card,.ag-dash .ag-filterwrap{border:1px solid var(--color-border-line)}

@@ -1,0 +1,370 @@
+/*
+ * aimag-view.js — «SDS 1000 ахлагч» 21 аймаг + Улаанбаатарын харагдац (админ). Хоёр газар ашиглана:
+ *   • үндсэн дашбоард (index, админ) — js/aimag-dash.js
+ *   • админ хуудасны «21 аймаг» таб — js/admin-aimag.js (Excel оруулах)
+ * Сонголт: Бүс → Аймаг → Сум/дүүрэг (шатлалтай). Газрын зураг, эрэмбэ, хүснэгт сонголтоор доош задарна.
+ *
+ * const v = UBAimagView.create(rootEl, { quality: true|false }); v.set({ meta, rows });
+ */
+(function () {
+  'use strict';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const int = (v) => Number(v || 0).toLocaleString('en-US');
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const TARGET = 1000;
+  const PAGE = 200;
+  const NOSOUM = '∅';
+  const UNK = '?';
+
+  /* ---------- Tooltip (нэг ширхэг, бүх харагдацад) ---------- */
+  let tip = null;
+  function showTip(e, lines) {
+    if (!tip) { tip = el('div', 'ag-tip'); tip.setAttribute('role', 'tooltip'); document.body.append(tip); }
+    tip.replaceChildren(...lines.map((l, i) => el(i ? 'div' : 'b', null, l)));
+    tip.hidden = false;
+    const x = Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 14), y = Math.min(window.innerHeight - tip.offsetHeight - 8, e.clientY + 14);
+    tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+  }
+  const hideTip = () => { if (tip) tip.hidden = true; };
+  function hover(node, lines) {
+    node.addEventListener('mousemove', (e) => showTip(e, lines()));
+    node.addEventListener('mouseleave', hideTip);
+    node.addEventListener('focus', () => { const r = node.getBoundingClientRect(); showTip({ clientX: r.right, clientY: r.top }, lines()); });
+    node.addEventListener('blur', hideTip);
+  }
+
+  function summarize(rows) {
+    const f = rows.filter((r) => r.gender === 'Эмэгтэй').length, m = rows.filter((r) => r.gender === 'Эрэгтэй').length;
+    const ages = rows.map((r) => r.age).filter((a) => a != null);
+    const ank = rows.filter((r) => r.anket != null);
+    return { n: rows.length, f, m, g0: rows.length - f - m, avgAge: ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : null, ages: ages.length,
+      phone: rows.filter((r) => r.phone).length, fb: rows.filter((r) => r.fb).length, fbName: rows.filter((r) => !r.fb && r.fbName).length,
+      ig: rows.filter((r) => r.ig).length, ank: ank.length, ankFull: ank.filter((r) => r.anket >= 100).length };
+  }
+
+  function create(root, opts) {
+    const o = opts || {};
+    const L = window.UBLeaders;
+    const AIM = L.AIMAGS, REG = L.REGIONS;
+    const regionOf = (aimag) => (AIM.find((a) => a.name === aimag) || {}).region || '';
+    const st = { data: null, region: '', aimag: '', soum: '', q: '', gender: '', limit: PAGE };
+    const all = () => (st.data && st.data.rows) || [];
+    const soumKey = (r) => r.soum || NOSOUM;
+    const soumLabel = (k, aimag) => (k === NOSOUM ? `${aimag === 'Улаанбаатар' ? 'Дүүрэг' : 'Сум'} тодорхойгүй` : k);
+    const unitWord = (aimag) => (aimag === 'Улаанбаатар' ? 'дүүрэг' : 'сум');
+
+    /* Сонголтод тохирох мөрүүд */
+    function scope(level) {
+      return all().filter((r) => {
+        if (st.region && regionOf(r.aimag) !== st.region) return false;
+        if (level === 'region') return true;
+        if (st.aimag && (st.aimag === UNK ? r.aimag : r.aimag !== st.aimag)) return false;
+        if (level === 'aimag') return true;
+        if (st.soum && soumKey(r) !== st.soum) return false;
+        return true;
+      });
+    }
+    const where = () => (st.soum ? `${st.aimag} · ${soumLabel(st.soum, st.aimag)}` : st.aimag ? (st.aimag === UNK ? 'Аймаг тодорхойгүй' : st.aimag) : st.region || 'Бүх аймаг');
+    function setSel(next) { Object.assign(st, next, { limit: PAGE }); hideTip(); const y = window.scrollY; render(); window.scrollTo(0, y); }
+
+    function card(title, sub, cls) {
+      const c = el('section', `ub-card ag-card${cls ? ` ${cls}` : ''}`);
+      const h = el('div', 'ag-cardhead'); h.append(el('h3', 'ag-h3', title)); if (sub) h.append(el('p', 'ag-sub', sub));
+      c.append(h); return c;
+    }
+
+    /* ---------- Сонголтын мөр: Бүс → Аймаг → Сум ---------- */
+    function filters() {
+      const bar = el('div', 'ag-filters'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Аймгийн шүүлтүүр');
+      const mk = (label, cls) => { const l = el('label', `ub-field${cls ? ` ${cls}` : ''}`); l.append(el('span', null, label)); const s = el('select', 'dash-select'); l.append(s); bar.append(l); return s; };
+      const cnt = (f) => all().filter(f).length;
+      // Бүс
+      const sr = mk('Бүс');
+      sr.append(new Option(`Бүх бүс (${int(all().length)})`, ''));
+      REG.forEach((r) => sr.append(new Option(`${r.name} (${int(cnt((x) => r.aimags.includes(x.aimag)))})`, r.name)));
+      sr.value = st.region;
+      sr.addEventListener('change', () => setSel({ region: sr.value, aimag: '', soum: '' }));
+      // Аймаг
+      const sa = mk('Аймаг / нийслэл');
+      sa.append(new Option(st.region ? `Бүх аймаг — ${st.region}` : 'Бүх аймаг', ''));
+      AIM.filter((a) => !st.region || a.region === st.region).slice().sort((a, b) => a.name.localeCompare(b.name, 'mn'))
+        .forEach((a) => { const n = cnt((x) => x.aimag === a.name); const op = new Option(`${a.name} (${int(n)})`, a.name); sa.append(op); });
+      if (!st.region && all().some((r) => !r.aimag)) sa.append(new Option(`Аймаг тодорхойгүй (${int(cnt((x) => !x.aimag))})`, UNK));
+      sa.value = st.aimag;
+      sa.addEventListener('change', () => setSel({ aimag: sa.value, region: sa.value && sa.value !== UNK ? regionOf(sa.value) : st.region, soum: '' }));
+      // Сум / дүүрэг
+      const ss = mk(st.aimag === 'Улаанбаатар' ? 'Дүүрэг' : 'Сум / дүүрэг');
+      if (!st.aimag || st.aimag === UNK) { ss.append(new Option('Эхлээд аймаг сонгоно', '')); ss.disabled = true; } else {
+        ss.append(new Option(`Бүх ${unitWord(st.aimag)}`, ''));
+        const m = new Map(); all().filter((r) => r.aimag === st.aimag).forEach((r) => m.set(soumKey(r), (m.get(soumKey(r)) || 0) + 1));
+        [...m.entries()].sort((a, b) => (a[0] === NOSOUM) - (b[0] === NOSOUM) || a[0].localeCompare(b[0], 'mn'))
+          .forEach(([k, n]) => ss.append(new Option(`${soumLabel(k, st.aimag)} (${int(n)})`, k)));
+        ss.value = st.soum;
+      }
+      ss.addEventListener('change', () => setSel({ soum: ss.value }));
+      if (st.region || st.aimag || st.soum) {
+        const rb = el('button', 'ub-reset', 'Шүүлтүүр цэвэрлэх'); rb.type = 'button'; rb.addEventListener('click', () => setSel({ region: '', aimag: '', soum: '' })); bar.append(rb);
+      }
+      // Бүсийн товч чипүүд (хурдан сонголт)
+      const chips = el('div', 'ag-chips'); chips.setAttribute('aria-label', 'Бүсээр хурдан сонгох');
+      REG.forEach((r) => {
+        const b = el('button', `ag-chip${st.region === r.name ? ' is-on' : ''}`); b.type = 'button'; b.setAttribute('aria-pressed', String(st.region === r.name));
+        b.append(document.createTextNode(r.name), el('b', null, int(cnt((x) => r.aimags.includes(x.aimag)))));
+        b.addEventListener('click', () => setSel({ region: st.region === r.name ? '' : r.name, aimag: '', soum: '' }));
+        chips.append(b);
+      });
+      const wrap = el('div', 'ag-filterwrap'); wrap.append(bar, chips);
+      return wrap;
+    }
+
+    function kpis() {
+      const rows = scope(), s = summarize(rows), tot = all().length;
+      const box = el('div', 'adm-kpis ag-kpis');
+      const k = (label, value, unit, note, brand, bar) => {
+        const d = el('div', `adm-kpi${brand ? ' is-brand' : ''}`);
+        d.append(el('span', 'adm-kpi-l', label), el('b', 'adm-kpi-v', value), el('span', 'adm-kpi-u', unit));
+        if (bar != null) { const t = el('span', 'ag-prog'); const i = el('i'); i.style.width = `${Math.min(100, bar)}%`; t.append(i); d.append(t); }
+        if (note) d.append(el('span', 'ag-kpi-note', note));
+        return d;
+      };
+      const filtered = st.region || st.aimag || st.soum;
+      let cover;
+      if (st.aimag && st.aimag !== UNK) {
+        const n = new Set(scope('aimag').filter((r) => r.soum).map((r) => r.soum)).size;
+        cover = k(`Хамарсан ${unitWord(st.aimag)}`, int(n), unitWord(st.aimag), `${st.aimag} — ахлагчтай ${unitWord(st.aimag)}`);
+      } else {
+        const pool = AIM.filter((a) => a.name !== 'Улаанбаатар' && (!st.region || a.region === st.region));
+        const n = pool.filter((a) => all().some((r) => r.aimag === a.name)).length;
+        cover = k('Хамарсан аймаг', String(n), `/ ${pool.length || 0}`, st.region === 'Улаанбаатар' ? 'Нийслэл' : `${st.region || 'Улсын хэмжээнд'}`);
+      }
+      box.append(
+        filtered ? k(`Ахлагч — ${where()}`, int(s.n), 'хүн', `Нийт ${int(tot)}-ийн ${pct(s.n, tot)}%`, true, pct(s.n, tot))
+          : k('Бүртгэгдсэн ахлагч', int(s.n), `/ ${int(TARGET)}`, `Зорилтын ${pct(s.n, TARGET)}%`, true, pct(s.n, TARGET)),
+        cover,
+        k('Эмэгтэй', s.f + s.m ? `${pct(s.f, s.f + s.m)}%` : '—', '', `${int(s.f)} эмэгтэй · ${int(s.m)} эрэгтэй`),
+        k('Дундаж нас', s.avgAge == null ? '—' : s.avgAge.toFixed(1), 'нас', `${int(s.ages)} хүний насаар`),
+        k('Facebook холбоостой', s.n ? `${pct(s.fb, s.n)}%` : '—', '', `${int(s.fb)} холбоос · ${int(s.ig)} Instagram`),
+        k('Утасны дугаартай', s.n ? `${pct(s.phone, s.n)}%` : '—', '', `${int(s.n - s.phone)} хүнд утас алга`),
+      );
+      return box;
+    }
+
+    /* Хавтан газрын зураг: 21 аймаг + УБ; сонгоогүй бүсийн аймаг бүдгэрнэ */
+    function tileMap() {
+      const c = card('Аймгаар — газрын зураг', 'Схемчилсэн байрлал. Аймаг дээр дарж сонгоно.', 'ag-mapcard');
+      const counts = new Map(AIM.map((a) => [a.name, all().filter((r) => r.aimag === a.name)]));
+      const max = Math.max(1, ...[...counts.values()].map((v) => v.length));
+      const grid = el('div', 'ag-tiles'); grid.setAttribute('role', 'list');
+      AIM.forEach((a) => {
+        const v = counts.get(a.name), n = v.length;
+        const dim = (st.region && a.region !== st.region) || (st.aimag && st.aimag !== a.name);
+        const t = el('button', `ag-tile${n ? '' : ' is-zero'}${st.aimag === a.name ? ' is-sel' : ''}${dim ? ' is-dim' : ''}`);
+        t.type = 'button'; t.setAttribute('role', 'listitem');
+        t.style.gridColumn = String(a.col + 1); t.style.gridRow = String(a.row + 1);
+        if (n) { const x = 14 + Math.round(86 * Math.sqrt(n / max)); t.style.setProperty('--ag-fill', `${x}%`); if (x >= 58) t.classList.add('is-dark'); }
+        t.append(el('span', 'ag-tile-n', a.short), el('b', 'ag-tile-v', n ? int(n) : '—'));
+        t.setAttribute('aria-label', `${a.name} (${a.region}): ${n} ахлагч`);
+        t.setAttribute('aria-pressed', String(st.aimag === a.name));
+        hover(t, () => { const s = summarize(v); return [a.name, a.region, `${int(n)} ахлагч · ${pct(n, all().length)}%`, n ? `Эмэгтэй ${pct(s.f, s.f + s.m)}% · дундаж нас ${s.avgAge == null ? '—' : s.avgAge.toFixed(1)}` : 'Бүртгэл алга']; });
+        t.addEventListener('click', () => (st.aimag === a.name ? setSel({ aimag: '', soum: '' }) : setSel({ aimag: a.name, region: a.region, soum: '' })));
+        grid.append(t);
+      });
+      const leg = el('div', 'ag-legend');
+      leg.append(el('span', null, '0'), Object.assign(el('i', 'ag-ramp'), { title: 'Ахлагчийн тоо' }), el('span', null, int(max)), el('span', 'ag-legend-z', 'Саарал — бүртгэлгүй · бүдэг — сонголтоос гадуур'));
+      c.append(grid, leg);
+      return c;
+    }
+
+    /* Эрэмбэ: сонголтоор түвшин солигдоно (аймаг → сум/дүүрэг) */
+    function groupsForLevel() {
+      if (st.aimag && st.aimag !== UNK) {
+        const m = new Map(); scope('aimag').forEach((r) => { const k = soumKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+        return { level: 'soum', title: `${st.aimag === 'Улаанбаатар' ? 'Дүүргийн' : 'Сумын'} эрэмбэ — ${st.aimag}`, items: [...m.entries()].map(([k, v]) => ({ key: k, label: soumLabel(k, st.aimag), rows: v })) };
+      }
+      const pool = AIM.filter((a) => !st.region || a.region === st.region);
+      const items = pool.map((a) => ({ key: a.name, label: a.name, rows: all().filter((r) => r.aimag === a.name) }));
+      if (!st.region) { const u = all().filter((r) => !r.aimag); if (u.length) items.push({ key: UNK, label: 'Аймаг тодорхойгүй', rows: u }); }
+      return { level: 'aimag', title: st.region ? `Аймгийн эрэмбэ — ${st.region}` : 'Аймгийн эрэмбэ', items };
+    }
+    function ranking() {
+      const g = groupsForLevel();
+      const c = card(g.title, g.level === 'soum' ? 'Ахлагчийн тоогоор · дарж сонгоно' : 'Ахлагчийн тоогоор · дарж задлана');
+      const arr = g.items.slice().sort((a, b) => b.rows.length - a.rows.length || a.label.localeCompare(b.label, 'mn'));
+      const base = g.level === 'soum' ? scope('aimag').length : scope('region').length;
+      const max = Math.max(1, ...arr.map((x) => x.rows.length));
+      const list = el('ol', 'ag-rank');
+      arr.forEach((x, i) => {
+        const on = g.level === 'soum' ? st.soum === x.key : st.aimag === x.key;
+        const li = el('li', `${on ? 'is-sel' : ''}${x.rows.length ? '' : ' is-zero'}`);
+        const b = el('button', 'ag-rank-b'); b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+        const bar = el('span', 'ag-bar'); const fill = el('i'); fill.style.width = `${(x.rows.length / max) * 100}%`; bar.append(fill);
+        b.append(el('span', 'ag-rank-i', String(i + 1)), el('span', 'ag-rank-n', x.label), bar, el('b', 'ag-rank-v', int(x.rows.length)), el('span', 'ag-rank-p', `${pct(x.rows.length, base)}%`));
+        b.addEventListener('click', () => {
+          if (g.level === 'soum') setSel({ soum: on ? '' : x.key });
+          else setSel(on ? { aimag: '', soum: '' } : { aimag: x.key, region: x.key === UNK ? st.region : regionOf(x.key), soum: '' });
+        });
+        li.append(b); list.append(li);
+      });
+      if (!arr.length) list.append(el('li', 'adm-empty', 'Бүртгэл алга.'));
+      c.append(list);
+      return c;
+    }
+
+    function hbars(title, sub, items, total) {
+      const c = card(title, sub, 'ag-mini');
+      const max = Math.max(1, ...items.map((x) => x[1]));
+      const ul = el('ul', 'ag-hb');
+      items.forEach(([label, v]) => {
+        const li = el('li'); const bar = el('span', 'ag-bar'); const f = el('i'); f.style.width = `${(v / max) * 100}%`; bar.append(f);
+        li.append(el('span', 'ag-hb-l', label), bar, el('b', null, int(v)), el('span', 'ag-hb-p', `${pct(v, total)}%`));
+        hover(li, () => [label, `${int(v)} хүн · ${pct(v, total)}%`]);
+        ul.append(li);
+      });
+      c.append(ul);
+      return c;
+    }
+
+    function demographics() {
+      const rows = scope(), s = summarize(rows), w = where();
+      const wrap = el('div', 'ag-demo');
+      const g = card('Хүйс', `${w} · ${int(s.n)} ахлагч`, 'ag-mini');
+      const tot = s.f + s.m;
+      const seg = el('div', 'ag-split');
+      [['Эрэгтэй', s.m, 'var(--series-1)'], ['Эмэгтэй', s.f, 'var(--series-2)']].forEach(([l, v, col]) => {
+        if (!v) return; const i = el('i'); i.style.flexGrow = String(v); i.style.background = col; hover(i, () => [l, `${int(v)} · ${pct(v, tot)}%`]); seg.append(i);
+      });
+      const lg = el('div', 'ag-split-lg');
+      [['Эрэгтэй', s.m, 'var(--series-1)'], ['Эмэгтэй', s.f, 'var(--series-2)']].forEach(([l, v, col]) => {
+        const d = el('div'); const sw = el('i'); sw.style.background = col; d.append(sw, el('span', null, l), el('b', null, `${pct(v, tot)}%`), el('small', null, `${int(v)} хүн`)); lg.append(d);
+      });
+      g.append(seg, lg);
+      if (s.g0) g.append(el('p', 'ag-foot', `${int(s.g0)} хүний хүйс тодорхойгүй`));
+      const B = [['≤17', (a) => a <= 17], ['18', (a) => a === 18], ['19', (a) => a === 19], ['20', (a) => a === 20], ['21', (a) => a === 21], ['22', (a) => a === 22], ['23–25', (a) => a >= 23 && a <= 25], ['26+', (a) => a >= 26]];
+      const ages = rows.map((r) => r.age).filter((a) => a != null);
+      const ageCard = hbars('Нас', `${int(ages.length)} хүний насаар${rows.some((r) => r.ageSrc === 'reg') ? ' (зарим нь РД-ээс)' : ''}`, B.map(([l, f]) => [l, ages.filter(f).length]), ages.length);
+      const mv = new Map(); rows.forEach((r) => { const k = r.move || 'Тодорхойгүй'; mv.set(k, (mv.get(k) || 0) + 1); });
+      const mvCard = hbars('Хөдөлгөөний төрөл', w, [...mv.entries()].sort((a, b) => (a[0] === 'Тодорхойгүй') - (b[0] === 'Тодорхойгүй') || b[1] - a[1]).slice(0, 8), rows.length);
+      const soc = hbars('Холбоо барих', w, [['Утасны дугаар', s.phone], ['Facebook холбоос', s.fb], ['Facebook нэр (холбоосгүй)', s.fbName], ['Instagram', s.ig], ['Анкет 100%', s.ankFull]], rows.length);
+      wrap.append(g, ageCard, mvCard, soc);
+      return wrap;
+    }
+
+    /* Хүснэгт: эрэмбийн түвшинтэй ижил (аймаг эсвэл сум/дүүрэг) — графикийн хүснэгтэн хувилбар */
+    function table() {
+      const g = groupsForLevel();
+      const c = card(g.level === 'soum' ? `${st.aimag === 'Улаанбаатар' ? 'Дүүргийн' : 'Сумын'} хүснэгт — ${st.aimag}` : `Аймгийн хүснэгт${st.region ? ` — ${st.region}` : ''}`, 'Мөр дээр дарж сонгоно');
+      const wrap = el('div', 'ub-tablewrap adm-wrap'); const t = el('table', 'ub-table adm-table ag-table');
+      const tr = el('tr');
+      [[g.level === 'soum' ? (st.aimag === 'Улаанбаатар' ? 'Дүүрэг' : 'Сум') : 'Аймаг'], ...(g.level === 'aimag' && !st.region ? [['Бүс']] : []), ['Ахлагч', 'n'], ['Хувь', 'n'], ['Эмэгтэй', 'n'], ['Дундаж нас', 'n'], ['Утастай', 'n'], ['Facebook', 'n'], ['Instagram', 'n'], ['Анкет 100%', 'n']]
+        .forEach(([h, cls]) => { const th = el('th', cls || null, h); th.scope = 'col'; tr.append(th); });
+      const th = el('thead'); th.append(tr); const tb = el('tbody');
+      const base = g.level === 'soum' ? scope('aimag').length : scope('region').length;
+      const rowFor = (x, cls) => {
+        const s = summarize(x.rows);
+        const on = g.level === 'soum' ? st.soum === x.key : st.aimag === x.key;
+        const r = el('tr', cls || (on ? 'is-sel' : ''));
+        r.append(el('td', 'adm-name', x.label));
+        if (g.level === 'aimag' && !st.region) r.append(el('td', 'ag-reg', cls ? '' : (regionOf(x.key) || '—')));
+        r.append(el('td', 'n', int(s.n)), el('td', 'n', `${pct(s.n, base)}%`), el('td', 'n', s.f + s.m ? `${pct(s.f, s.f + s.m)}%` : '—'),
+          el('td', 'n', s.avgAge == null ? '—' : s.avgAge.toFixed(1)), el('td', 'n', s.n ? `${pct(s.phone, s.n)}%` : '—'), el('td', 'n', s.n ? `${pct(s.fb, s.n)}%` : '—'),
+          el('td', 'n', s.n ? `${pct(s.ig, s.n)}%` : '—'), el('td', 'n', s.ank ? `${pct(s.ankFull, s.ank)}%` : '—'));
+        if (!cls) {
+          const go = () => (g.level === 'soum' ? setSel({ soum: on ? '' : x.key }) : setSel(on ? { aimag: '', soum: '' } : { aimag: x.key, region: x.key === UNK ? st.region : regionOf(x.key), soum: '' }));
+          r.tabIndex = 0; r.addEventListener('click', go); r.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+        }
+        return r;
+      };
+      g.items.slice().sort((a, b) => b.rows.length - a.rows.length || a.label.localeCompare(b.label, 'mn')).forEach((x) => tb.append(rowFor(x)));
+      const tf = el('tfoot'); tf.append(rowFor({ key: '', label: `Нийт${g.level === 'soum' ? ` — ${st.aimag}` : st.region ? ` — ${st.region}` : ''}`, rows: g.level === 'soum' ? scope('aimag') : scope('region') }, 'ag-total'));
+      t.append(th, tb, tf); wrap.append(t); c.append(wrap);
+      return c;
+    }
+
+    function exportXl(list, w) {
+      if (!window.UBXlsx) { alert('Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'); return; }
+      const HEAD = ['№', 'Овог', 'Нэр', 'Нас', 'Хүйс', 'Бүс', 'Аймаг/нийслэл', 'Сум/дүүрэг', 'Баг/хороо', 'Үүр', 'Утас', 'Төлөв', 'Хөдөлгөөн', 'Хөдөлгөөний он', 'Анкет %', 'Facebook', 'Instagram'];
+      const W = [5, 16, 16, 6, 10, 13, 14, 16, 20, 10, 11, 12, 20, 10, 8, 40, 36];
+      const slug = w === 'Бүх аймаг' ? 'buh' : w.replace(/[^\p{L}\p{N}]+/gu, '_');
+      window.UBXlsx.download(`akhlagch_${slug}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Ахлагчид', HEAD,
+        list.map((r, i) => [i + 1, r.last, r.first, r.age, r.gender || '', regionOf(r.aimag), r.aimag, r.soum, r.bag, r.cell, r.phone, r.status, r.move, r.year, r.anket, r.fb || r.fbName || '', r.ig || r.igName || '']), W);
+    }
+
+    function people() {
+      const rows = scope(), w = where();
+      const c = card(`Ахлагчид — ${w}`, null, 'ag-people');
+      const bar = el('div', 'adm-bar');
+      const ql = el('label', 'ub-field'); ql.append(el('span', null, 'Хайх')); const q = el('input', 'ub-names-q adm-q'); q.type = 'search'; q.placeholder = 'Нэр, утас, сум, баг'; q.value = st.q; ql.append(q);
+      const gl = el('label', 'ub-field'); gl.append(el('span', null, 'Хүйс')); const gs = el('select', 'dash-select');
+      [['', 'Бүгд'], ['Эмэгтэй', 'Эмэгтэй'], ['Эрэгтэй', 'Эрэгтэй']].forEach(([v, l]) => gs.append(new Option(l, v))); gs.value = st.gender; gl.append(gs);
+      const xl = el('button', 'ub-xl-btn is-big adm-xl', 'Excel-ээр татах'); xl.type = 'button';
+      bar.append(ql, gl, xl);
+      const sum = el('p', 'adm-sum'); const body = el('div');
+      c.append(bar, sum, body);
+      const draw = () => {
+        const qq = st.q.trim().toLowerCase();
+        const list = rows.filter((r) => (!st.gender || r.gender === st.gender) && (!qq || `${r.last} ${r.first} ${r.phone} ${r.soum} ${r.bag} ${r.aimag}`.toLowerCase().includes(qq)));
+        sum.textContent = `${int(list.length)} ахлагч${list.length !== rows.length ? ` (${int(rows.length)}-аас)` : ''}`;
+        xl.disabled = !list.length; xl.onclick = () => exportXl(list, w);
+        if (!list.length) { body.replaceChildren(el('p', 'adm-empty', 'Тохирох ахлагч алга.')); return; }
+        const wrap = el('div', 'ub-tablewrap adm-wrap'); const t = el('table', 'ub-table adm-table ag-ppl');
+        const tr = el('tr');
+        [['№', 'n'], ['Овог нэр'], ['Нас', 'n'], ['Хүйс'], ['Аймаг'], ['Сум/дүүрэг'], ['Баг/хороо'], ['Утас'], ['Сошиал'], ['Төлөв'], ['Хөдөлгөөн'], ['Анкет', 'n']]
+          .forEach(([h, cls]) => { const th = el('th', cls || null, h); th.scope = 'col'; tr.append(th); });
+        const thead = el('thead'); thead.append(tr); const tb = el('tbody');
+        list.slice(0, st.limit).forEach((r, i) => {
+          const row = el('tr');
+          const ph = el('td'); if (r.phone) { const a = el('a', null, r.phone); a.href = `tel:${r.phone}`; ph.append(a); } else ph.append(el('span', 'adm-muted', '—'));
+          const so = el('td', 'ag-soc');
+          if (r.fb) { const a = el('a', 'adm-fb', 'f'); a.href = r.fb; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = `Facebook: ${r.fb}`; so.append(a); }
+          else if (r.fbName) so.append(el('span', 'ag-soc-t', `FB: ${r.fbName}`));
+          if (r.ig) { const a = el('a', 'ag-ig', 'ig'); a.href = r.ig; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = `Instagram: ${r.ig}`; so.append(a); }
+          const age = el('td', 'n', r.age == null ? '—' : String(r.age)); if (r.ageSrc === 'reg') { age.title = 'Регистрийн дугаараас тооцсон'; age.classList.add('ag-derived'); }
+          const gen = el('td', null, r.gender || '—'); if (r.genderSrc === 'reg') { gen.title = 'Регистрийн дугаараас тооцсон'; gen.classList.add('ag-derived'); }
+          row.append(el('td', 'n', String(i + 1)), el('td', 'adm-name', `${r.last} ${r.first}`.trim()), age, gen, el('td', null, r.aimag || '—'),
+            el('td', null, r.soum || '—'), el('td', null, r.bag || '—'), ph, so, el('td', null, r.status || '—'), el('td', null, r.move || '—'), el('td', 'n', r.anket == null ? '—' : `${r.anket}%`));
+          tb.append(row);
+        });
+        t.append(thead, tb); wrap.append(t);
+        const out = [wrap];
+        if (list.length > st.limit) { const more = el('button', 'ann-all', `Дахиад харуулах (${int(list.length - st.limit)} үлдсэн)`); more.type = 'button'; more.addEventListener('click', () => { st.limit += PAGE; draw(); }); out.push(more); }
+        body.replaceChildren(...out);
+      };
+      let qt = 0;
+      q.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { st.q = q.value; st.limit = PAGE; draw(); }, 120); });
+      gs.addEventListener('change', () => { st.gender = gs.value; st.limit = PAGE; draw(); });
+      draw();
+      return c;
+    }
+
+    function quality() {
+      const m = (st.data && st.data.meta) || {}, s = m.stats || {};
+      const items = [
+        [s.empty, 'хоосон мөр (зөвхөн дугаартай) — тоолоогүй'], [s.dupes, 'давхардсан регистр — нэгийг нь үлдээв'], [s.noAimag, 'хүний аймаг тодорхойгүй'],
+        [s.noPhone, 'хүнд хүчинтэй утас алга'], [s.ageFromReg, 'хүний насыг регистрээс тооцов'], [s.genderFromReg, 'хүний хүйсийг регистрээс тооцов'], [s.regInvalid, 'регистр буруу хэлбэртэй'],
+      ].filter(([v]) => v);
+      if (!items.length) return null;
+      const c = card('Өгөгдлийн чанар', 'Excel оруулахад илэрсэн. Эх файлдаа засаад дахин оруулбал шинэчлэгдэнэ.', 'ag-quality');
+      const ul = el('ul', 'ag-q'); items.forEach(([v, t]) => { const li = el('li'); li.append(el('b', null, int(v)), document.createTextNode(` ${t}`)); ul.append(li); });
+      c.append(ul);
+      if (s.dupeNames && s.dupeNames.length) { const d = el('details', 'ag-dupes'); d.append(el('summary', null, 'Давхардсан хүмүүс'), el('p', null, s.dupeNames.join(', '))); c.append(d); }
+      return c;
+    }
+
+    function render() {
+      if (!st.data || !all().length) { root.replaceChildren(); return; }
+      const top = el('div', 'ag-row ag-row-map'); top.append(tileMap(), ranking());
+      root.replaceChildren(...[filters(), kpis(), top, demographics(), table(), people(), o.quality ? quality() : null].filter(Boolean));
+    }
+
+    return {
+      set(data) {
+        st.data = data && Array.isArray(data.rows) ? data : { meta: null, rows: [] };
+        if (st.aimag && st.aimag !== UNK && !all().some((r) => r.aimag === st.aimag)) Object.assign(st, { aimag: '', soum: '' });
+        render();
+      },
+      reset() { Object.assign(st, { region: '', aimag: '', soum: '', q: '', gender: '', limit: PAGE }); render(); },
+    };
+  }
+
+  window.UBAimagView = { create };
+})();
