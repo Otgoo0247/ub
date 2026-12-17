@@ -141,3 +141,8 @@
 .ag-geo-nav{position:absolute;left:0;top:0;display:flex;gap:6px}
 .ag-geo-up{appearance:none;font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);cursor:pointer;box-shadow:0 1px 3px rgba(11,12,16,.1)}
 .ag-geo-up:hover{border-color:var(--color-fg-muted)}
+/* Үндсэн дашбоард: нэг шүүлтүүр (Бүс → Аймаг → Сум/Дүүрэг → Хороо) */
+.ub.is-aimag-mode .ub-ubonly{display:none !important}
+.ub:not(.is-aimag-mode) .ub-aimagonly{display:none !important}
+.ag-dash.is-ext .ag-dash-head .ag-dash-link{align-self:flex-end}
+.ag-sync{display:none}

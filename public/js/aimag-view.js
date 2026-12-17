@@ -109,7 +109,17 @@
       });
     }
     const where = () => (st.soum ? `${st.aimag} · ${soumLabel(st.soum, st.aimag)}` : st.aimag ? (st.aimag === UNK ? 'Аймаг тодорхойгүй' : st.aimag) : st.region || 'Бүх аймаг');
-    function setSel(next) { Object.assign(st, next, { limit: PAGE }); hideTip(); const y = window.scrollY; render(); window.scrollTo(0, y); }
+    function setSel(next) {
+      Object.assign(st, next, { limit: PAGE }); hideTip();
+      if (o.onSelect) o.onSelect({ region: st.region, aimag: st.aimag, soum: st.soum }); // гаднын (дашбоардын) шүүлтүүрийг шинэчилнэ
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+    }
+    /* Сонгосон аймгийн сум/дүүргүүд (хилээс + өгөгдлөөс), ахлагчийн тоотой */
+    function soumOptions(aimag) {
+      const m = new Map(((GEO.soumsOf && GEO.soumsOf.get(aimag)) || []).map((x) => [x.properties.name, 0]));
+      all().filter((r) => r.aimag === aimag).forEach((r) => { const k = soumKey(r); m.set(k, (m.get(k) || 0) + 1); });
+      return [...m.entries()].sort((a, b) => (a[0] === NOSOUM) - (b[0] === NOSOUM) || a[0].localeCompare(b[0], 'mn')).map(([k, n]) => ({ value: k, label: soumLabel(k, aimag), n }));
+    }
 
     function card(title, sub, cls) {
       const c = el('section', `ub-card ag-card${cls ? ` ${cls}` : ''}`);
@@ -197,7 +207,7 @@
     /* Хавтан газрын зураг: 21 аймаг + УБ; сонгоогүй бүсийн аймаг бүдгэрнэ */
     function tileMap() {
       if (geoReady()) return geoMap();
-      if (!GEO.failed && window.d3 && window.topojson) loadGeo().then(() => { if (GEO.aimag && st.data) { canonAll(); render(); } });
+      if (!GEO.failed && window.d3 && window.topojson) loadGeo().then(() => { if (GEO.aimag && st.data) { canonAll(); render(); if (o.onGeo) o.onGeo(); } });
       const c = card('Аймгаар — газрын зураг', 'Схемчилсэн байрлал. Аймаг дээр дарж сонгоно.', 'ag-mapcard');
       const counts = new Map(AIM.map((a) => [a.name, all().filter((r) => r.aimag === a.name)]));
       const max = Math.max(1, ...[...counts.values()].map((v) => v.length));
@@ -497,7 +507,7 @@
     function render() {
       if (!st.data || !all().length) { root.replaceChildren(); return; }
       const top = el('div', 'ag-row ag-row-map'); top.append(tileMap(), ranking());
-      root.replaceChildren(...[filters(), kpis(), top, demographics(), table(), people(), o.quality ? quality() : null].filter(Boolean));
+      root.replaceChildren(...[o.external ? null : filters(), kpis(), top, demographics(), table(), people(), o.quality ? quality() : null].filter(Boolean));
     }
 
     return {
@@ -508,6 +518,16 @@
         render();
       },
       reset() { Object.assign(st, { region: '', aimag: '', soum: '', q: '', gender: '', limit: PAGE }); render(); },
+      /* Гаднаас сонголт өгөх (onSelect дуудахгүй) */
+      select(next) {
+        const n = { region: next.region || '', aimag: next.aimag || '', soum: next.soum || '' };
+        if (n.region === st.region && n.aimag === st.aimag && n.soum === st.soum) return;
+        Object.assign(st, n, { limit: PAGE }); hideTip(); render();
+      },
+      selection: () => ({ region: st.region, aimag: st.aimag, soum: st.soum }),
+      soumOptions,
+      counts: () => all(),
+      whenGeo: (fn) => loadGeo().then(() => { canonAll(); fn(); }),
     };
   }
 
