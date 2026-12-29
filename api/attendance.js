@@ -15,8 +15,8 @@
  *   ubatt:v1:meta (hash id → бичлэг), ubatt:v1:ph:<id> (зураг), ubatt:v1:done:<eventKey>:<код> (давхардал)
  */
 const crypto = require('crypto');
-const { sessionUser, send, readJson } = require('./_lib/session');
-const { memberSession } = require('./_lib/membersession');
+const { send, readJson } = require('./_lib/session');
+const G = require('./_lib/guard');
 const { storeConfigured, pipeline, seal, open } = require('./_lib/store');
 const { findByCode, fullName } = require('./_lib/people');
 const { fmtInvite } = require('./_lib/members');
@@ -27,11 +27,6 @@ const MAX_PHOTO = 350 * 1024; // тайлсан JPEG-ийн дээд хэмжэ�
 const okId = (v) => (/^[a-f0-9]{16}$/.test(String(v || '')) ? String(v) : '');
 const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
 
-function sameOrigin(req) {
-  const o = req.headers.origin;
-  if (!o) return true;
-  try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
-}
 
 function placeOf(p) {
   if (p.kind === 'member') return [p.meta.district, p.meta.name].filter(Boolean).join(', ');
@@ -58,6 +53,7 @@ async function mine(req, res, c) {
 }
 
 async function checkin(req, res, c) {
+  if (await G.limit(`att:${c}`, 30, 86400)) return send(res, 429, { error: 'rate_limited' });
   const b = await readJson(req, 600 * 1024);
   const lat = num(b.lat, -90, 90), lng = num(b.lng, -180, 180), acc = num(b.acc, 0, 100000);
   const hasLoc = lat != null && lng != null; // байршил заавал биш (хуучин хувилбартай нийцүүлж хадгална)
@@ -111,7 +107,8 @@ async function adminPhoto(req, res, id) {
   res.statusCode = 200;
   res.setHeader('Content-Type', 'image/jpeg');
   res.setHeader('Content-Length', String(buf.length));
-  res.setHeader('Cache-Control', 'private, max-age=600');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Disposition', 'inline; filename="irts.jpg"');
   res.setHeader('X-Robots-Tag', 'noindex');
   return res.end(buf);
 }
@@ -124,13 +121,14 @@ async function adminDelete(req, res) {
   const cmds = [['HDEL', K.meta, id], ['DEL', K.ph + id]];
   if (r && r.doneKey) cmds.push(['DEL', r.doneKey]); // устгавал гишүүн дахин бүртгүүлж болно
   await pipeline(cmds);
+  await G.audit(req, 'attendance_delete', r ? `${r.name} · ${r.eventTitle} · ${r.date}` : id);
   return send(res, 200, { ok: true });
 }
 
 module.exports = async function handler(req, res) {
   // Админ, гишүүний сешн зэрэг байж болно: ирц бүртгэх нь ГИШҮҮНИЙ сешнээр, бүртгэл харах/устгах нь АДМИНЫ сешнээр
-  const admin = sessionUser(req);
-  const ms = memberSession(req);
+  const admin = await G.adminUser(req);
+  const ms = await G.memberUser(req);
   const c = ms && ms.kind === 'member' ? ms.code : null; // ирцийг зөвхөн намын гишүүд бүртгүүлнэ
   if (!admin && !c) return send(res, ms ? 403 : 401, { error: ms ? 'members_only' : 'login_required' });
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
@@ -143,7 +141,7 @@ module.exports = async function handler(req, res) {
       return adminList(req, res);
     }
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'method' }); }
-    if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
+    if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
     if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
     const peek = await readJson(req, 600 * 1024); req.body = peek;
     if (peek.action === 'checkin') return c ? checkin(req, res, c) : send(res, 401, { error: 'member_login_required' });

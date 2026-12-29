@@ -94,7 +94,7 @@
     if (page === 'soshial') { needCfg(); renderSoc(); }
     if (page === 'erembe') renderRank();
     if (page === 'tailan') { needAnn(); needAtt(); renderReports(); }
-    if (page === 'tokhirgoo' && api) api.loadCfg();
+    if (page === 'tokhirgoo') { if (api) api.loadCfg(); loadSec(); }
   }
   window.addEventListener('hashchange', route);
 
@@ -533,6 +533,70 @@
     box.append(ic, pill('Удахгүй', 'amber'), el('h2', 'adm-h2', s.t), el('p', 'adm-note', s.d));
     if (s.link) { const a = el('a', 'adm-btn'); a.href = s.link[1]; a.append(el('span', null, s.link[0]), icon('right')); box.append(a); }
   });
+
+  /* ---------- Аюулгүй байдал (Тохиргоо) ---------- */
+  const ACT = {
+    login: ['Нэвтэрсэн', 'green'], login_fail: ['Буруу нэр/нууц үг', 'rose'], login_fail_otp: ['Буруу 2FA код', 'rose'], login_blocked: ['Түр хаагдсан', 'amber'],
+    revoke_all: ['Бүх төхөөрөмжөөс гаргасан', 'violet'], logout_idle: ['Идэвхгүй тул гарсан', 'gray'], cred_view: ['Нууц үгийн жагсаалт нээсэн', 'amber'],
+    cred_generate: ['Нэвтрэх эрх үүсгэсэн', 'blue'], cred_reset: ['Нууц үг шинэчилсэн', 'amber'], ann_create: ['Зарлал нийтэлсэн', 'blue'], ann_update: ['Зарлал зассан', 'blue'],
+    ann_delete: ['Зарлал устгасан', 'rose'], attendance_delete: ['Ирц устгасан', 'rose'], leaders_replace: ['Ахлагчдын Excel шинэчилсэн', 'blue'], leaders_clear: ['Ахлагчдын бүртгэл устгасан', 'rose'],
+    settings_fb: ['FB группын холбоос', 'blue'],
+  };
+  const fmt = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : `${ymd(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  const device = (ua) => { const u = String(ua || ''); const os = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'macOS' : /Linux/.test(u) ? 'Linux' : '';
+    const br = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : ''; return [br, os].filter(Boolean).join(' · ') || '—'; };
+  function loadSec() {
+    fetch('/api/settings?audit=1', { credentials: 'same-origin' }).then(async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) })).then(({ status, d }) => {
+      if (status === 401) { location.assign('/admin-login?next=/admin%23tokhirgoo'); return; }
+      if (status !== 200) { $('sec-msg').textContent = status === 503 ? 'Хадгалах сан холбогдоогүй тул аюулгүй байдлын бүртгэл хөтлөгдөхгүй байна.' : 'Ачаалж чадсангүй.'; return; }
+      const items = d.items || [], dayAgo = Date.now() - 86400000;
+      const fails = items.filter((x) => /^login_(fail|blocked)/.test(x.a) && Date.parse(x.t) > dayAgo).length;
+      const lastOk = items.filter((x) => x.a === 'login')[1];
+      const st = [
+        ['2 шатлалт нэвтрэлт', d.totp ? 'Идэвхтэй' : 'Идэвхгүй', d.totp ? 'green' : 'amber', d.totp ? 'Google Authenticator-ын кодоор' : 'Vercel-д AUTH_TOTP_SECRET нэмбэл идэвхжинэ (README)'],
+        ['Энэ сешн дуусах', d.session ? fmt(new Date(d.session.exp * 1000).toISOString()) : '—', 'blue', d.session ? `нэвтэрсэн: ${fmt(new Date(d.session.iat * 1000).toISOString())}` : ''],
+        ['Сүүлийн 24 цагт буруу оролдлого', String(fails), fails ? 'rose' : 'green', fails ? 'доорх жагсаалтаас IP-г шалгана уу' : 'сэжигтэй оролдлого алга'],
+        ['Өмнөх нэвтрэлт', lastOk ? fmt(lastOk.t) : '—', 'gray', lastOk ? `${lastOk.ip || ''} · ${device(lastOk.ua)}` : ''],
+      ];
+      $('sec-status').replaceChildren(...st.map(([l, v, tone, s]) => { const c = el('div', 'adm-secbox'); c.append(el('span', 'adm-secl', l), pill(v, tone)); if (s) c.append(el('small', null, s)); return c; }));
+      if (!items.length) { $('sec-log').replaceChildren(el('p', 'adm-empty', 'Бүртгэл хоосон байна.')); return; }
+      const trs = items.slice(0, 100).map((x) => { const [lab, tone] = ACT[x.a] || [x.a, 'gray']; const tr = el('tr');
+        tr.append(td('adm-nowrap adm-muted', fmt(x.t)), td('', pill(lab, tone)), td('', x.d || '—'), td('adm-nowrap', x.ip || '—'), td('adm-nowrap adm-muted', device(x.ua))); return tr; });
+      $('sec-log').replaceChildren(table([['Хугацаа'], ['Үйлдэл'], ['Дэлгэрэнгүй'], ['IP хаяг'], ['Төхөөрөмж']], trs, 'is-compact is-log'));
+    }).catch(() => { $('sec-msg').textContent = 'Сервертэй холбогдож чадсангүй.'; });
+  }
+  $('sec-revoke').addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    if (!b.classList.contains('is-confirm')) { b.classList.add('is-confirm'); b.textContent = 'Итгэлтэй байна уу? Дахин дарна уу'; setTimeout(() => { b.classList.remove('is-confirm'); b.textContent = 'Бусад бүх төхөөрөмжөөс гарах'; }, 4000); return; }
+    b.disabled = true;
+    try {
+      const r = await fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'revoke_all' }) });
+      $('sec-msg').textContent = r.ok ? 'Бусад бүх төхөөрөмж дээрх админы сешн хүчингүй боллоо. Энэ төхөөрөмж нэвтэрсэн хэвээр.' : 'Гүйцэтгэж чадсангүй.';
+      if (r.ok) loadSec();
+    } catch (err) { $('sec-msg').textContent = 'Сервертэй холбогдож чадсангүй.'; }
+    b.disabled = false; b.classList.remove('is-confirm'); b.textContent = 'Бусад бүх төхөөрөмжөөс гарах';
+  });
+
+  /* ---------- Идэвхгүй бол автоматаар гарах (30 мин; бүх таб хамтдаа) ---------- */
+  const IDLE = 30 * 60000, WARN = 2 * 60000, ACTK = 'ubadm.act';
+  let lastAct = Date.now(), warnBox = null;
+  const touch = () => { const n = Date.now(); if (n - lastAct > 10000) { lastAct = n; try { localStorage.setItem(ACTK, String(n)); } catch (e) { /* */ } } if (warnBox) { warnBox.remove(); warnBox = null; } };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((ev2) => window.addEventListener(ev2, touch, { passive: true }));
+  window.addEventListener('storage', (e) => { if (e.key === ACTK) lastAct = Number(e.newValue) || lastAct; });
+  setInterval(async () => {
+    let shared = 0; try { shared = Number(localStorage.getItem(ACTK)) || 0; } catch (e) { /* */ }
+    const idle = Date.now() - Math.max(lastAct, shared);
+    if (idle >= IDLE) {
+      try { await fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', scope: 'admin', reason: 'idle' }) }); } catch (e) { /* */ }
+      location.replace('/admin-login?next=/admin&idle=1'); return;
+    }
+    if (idle >= IDLE - WARN && !warnBox) {
+      warnBox = el('div', 'adm-idle'); warnBox.setAttribute('role', 'alert');
+      const b2 = el('button', 'adm-btn is-primary', 'Үргэлжлүүлэх'); b2.type = 'button'; b2.addEventListener('click', () => { lastAct = 0; touch(); });
+      warnBox.append(el('span', null, 'Идэвхгүй байгаа тул 2 минутын дараа аюулгүй байдлын үүднээс админ хэсгээс гарна.'), b2);
+      document.body.append(warnBox);
+    }
+  }, 15000);
 
   /* ---------- Хажуугийн цэсний тоо ---------- */
   function badges() {

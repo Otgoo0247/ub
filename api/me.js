@@ -1,12 +1,12 @@
 /*
  * /api/me — гишүүний нэвтрэлт (/login — нэвтрэх нэр + нууц үг) ба өөрийн хуудас (/me).
  * Намын гишүүдийн нэвтрэх эрхийг админ /admin → «Нэвтрэх эрх»-өөс үүсгэнэ (api/_lib/creds.js).
- * АНХААР: бүртгүүлэгчийн урилгын код түүний урилгын холбоосонд ил явдаг тул холбоос авсан хүн түүний хуудсыг нээж чадна.
+ * Бүртгүүлэгчийн урилгын код урилгын холбоосонд ил явдаг тул нэвтрэхэд код + БҮРТГҮҮЛСЭН УТАСНЫ ДУГААР хоёуланг шаардана.
  *   POST {action:'login', username, password} → НАМЫН ГИШҮҮН: ub_member күүки (7 хоног) — дашбоардын статистик, /me, ирц, зарлал
- *   POST {action:'login', code}               → УРИЛГААР БҮРТГҮҮЛЭГЧ өөрийн урилгын кодоор: зөвхөн өөрийн хуудас (/me)
+ *   POST {action:'login', code, phone}        → УРИЛГААР БҮРТГҮҮЛЭГЧ өөрийн урилгын код + утасны дугаараар: зөвхөн өөрийн хуудас (/me)
  *   POST {action:'set_fb', fb}                 → бүртгүүлэгч өөрийн Facebook холбоосыг нэмэх/засах ('' — устгана)
  *   POST {action:'logout'}                    → зөвхөн гишүүний сешнийг хаана (админых хэвээр)
- *   GET  → {authenticated:false} эсвэл өөрийн мэдээлэл, нэвтрэх эрх, өөрийн урилгаар бүртгүүлсэн хүмүүс
+ *   GET  → {authenticated:false} эсвэл өөрийн мэдээлэл, нэвтрэх нэр (нууц үг БУЦААХГҮЙ), өөрийн урилгаар бүртгүүлсэн хүмүүс
  * IP тутамд цагт 20, нэг нэвтрэх нэрд цагт 10 оролдлого; буруу бол 1.2 сек хүлээлгэнэ.
  */
 const crypto = require('crypto');
@@ -14,13 +14,14 @@ const { send, readJson } = require('./_lib/session');
 const { normalizeInvite, INVITE_RE, fmtInvite, shortName, phoneOf, loadMembers } = require('./_lib/members');
 const { storeConfigured, pipeline, open, seal, KEYS } = require('./_lib/store');
 const { findByCode, fullName } = require('./_lib/people');
-const { memberCode, setMember, clearMember } = require('./_lib/membersession');
+const { setMember, clearMember } = require('./_lib/membersession');
+const G = require('./_lib/guard');
 const { readGroup, cleanFbProfile } = require('./_lib/settings');
 const { verify, ensureCred, normUser } = require('./_lib/creds');
 const givenOf = (p) => (p.kind === 'member' ? String(p.m.n).trim().split(/\s+/).pop() : p.r.first);
 
-const PER_IP_HOUR = 20;
-const ipOf = (req) => String(req.headers['x-real-ip'] || (req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || '').trim();
+const PER_IP_HOUR = 60; // олон хүн нэг IP хуваалцдаг (мобайл оператор) тул
+const ipOf = G.ipOf;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const eq = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -39,7 +40,13 @@ async function login(req, res) {
   if (b.code != null) {
     // Урилгаар бүртгүүлэгч — өөрийн урилгын кодоор
     const cc = normalizeInvite(b.code);
-    if (INVITE_RE.test(cc)) { const x = await findByCode(cc).catch(() => null); if (x && x.kind === 'registrant') { c = cc; p = x; } }
+    const ph = phoneOf(b.phone);
+    if (INVITE_RE.test(cc)) {
+      const x = await findByCode(cc).catch(() => null);
+      // Утас таарахгүй бол ч ижил хугацаа зарцуулна
+      const okPhone = eq(ph || 'x', x && x.kind === 'registrant' ? String(x.r.phone || '') : 'y');
+      if (x && x.kind === 'registrant' && ph && okPhone) { c = cc; p = x; }
+    }
   } else {
     c = await verify(u, b.password).catch(() => null);
     p = c ? await findByCode(c).catch(() => null) : null;
@@ -64,8 +71,9 @@ function buildTree(rows, rootCode) {
 }
 
 async function me(req, res) {
-  const c = memberCode(req);
-  if (!c) return send(res, 200, { authenticated: false });
+  const s0 = await G.memberUser(req);
+  const c = s0 ? s0.code : null;
+  if (!c) { if ((req.headers.cookie || '').includes('ub_member=')) clearMember(req, res); return send(res, 200, { authenticated: false }); }
   const p = await findByCode(c);
   if (!p) { clearMember(req, res); return send(res, 200, { authenticated: false }); }
   let profile;
@@ -93,7 +101,7 @@ async function me(req, res) {
   }
   // Өөрийн нэвтрэх эрх (байхгүй бол одоо үүсгэнэ)
   let cred = null;
-  if (p.kind === 'member') { try { const x = await ensureCred(c, givenOf(p)); if (x) cred = { username: x.u, password: x.pw }; } catch (e) { /* */ } }
+  if (p.kind === 'member') { try { const x = await ensureCred(c, givenOf(p)); if (x) cred = { username: x.u }; } catch (e) { /* */ } }
   // Facebook групп — урилгаар бүртгүүлэгчдийн хуудсанд
   let group = null;
   if (p.kind === 'registrant') { try { const g = await readGroup(); if (g.fbUrl) group = g; } catch (e) { /* */ } }
@@ -102,7 +110,8 @@ async function me(req, res) {
 
 /* Бүртгүүлэгч өөрийн Facebook профайлын холбоосыг шинэчилнэ: code түлхүүр ба жагсаалтын бичлэгийг хоёуланг нь */
 async function setFb(req, res) {
-  const c = memberCode(req);
+  const s0 = await G.memberUser(req);
+  const c = s0 && s0.kind === 'registrant' ? s0.code : null;
   if (!c) return send(res, 401, { error: 'login_required' });
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
   const b = await readJson(req);
@@ -125,6 +134,7 @@ module.exports = async function handler(req, res) {
   try { loadMembers(); } catch (e) { return send(res, 503, { error: 'not_configured' }); }
   if (req.method === 'GET') return me(req, res);
   if (req.method === 'POST') {
+    if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
     if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
     const peek = await readJson(req); req.body = peek;
     if (peek.action === 'login') return login(req, res);

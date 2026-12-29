@@ -5,14 +5,15 @@
  * Нэвтрэлтийг middleware.js ба api/_lib/session.js хариуцна; энд дахин шалгана (давхар хамгаалалт).
  * MEMBERS_KEY — private/members.enc-ийг тайлах 64 тэмдэгт hex түлхүүр (tools/members.key).
  */
-const { sessionUser, send } = require('./_lib/session');
+const { send } = require('./_lib/session');
+const G = require('./_lib/guard');
 const { loadMembers } = require('./_lib/members');
 
 const CODE_RE = /^[A-Z]{2,4}_\d{1,3}$/;
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return send(res, 405, { error: 'method' }); }
-  if (!sessionUser(req)) return send(res, 401, { error: 'login_required' });
+  if (!(await G.adminUser(req))) return send(res, 401, { error: 'login_required' });
   const q = new URL(req.url, 'http://x').searchParams;
   const code = q.get('khoroo') || '', district = q.get('district') || '';
   if (code && !CODE_RE.test(code)) return send(res, 400, { error: 'khoroo' });

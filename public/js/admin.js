@@ -461,7 +461,7 @@
   fetch('/api/registrations', { credentials: 'same-origin' })
     .then(async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) }))
     .then(({ status, d }) => {
-      if (status === 401) { location.assign('/login?next=/admin'); return; }
+      if (status === 401) { location.assign('/admin-login?next=/admin'); return; }
       if (status === 503) { $('adm-sum').textContent = 'Бүртгэлийн сан (Upstash Redis) холбогдоогүй байна.'; return; }
       if (status !== 200) { $('adm-sum').textContent = 'Өгөгдлийг ачаалж чадсангүй. Хуудсыг дахин ачаална уу.'; return; }
       rows = prepare(d.rows || []);

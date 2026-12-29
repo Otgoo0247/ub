@@ -11,6 +11,7 @@ const { storeConfigured, pipeline, seal, phoneKey, KEYS, randomCode } = require(
 const { findByCode } = require('./_lib/people');
 const { setMember } = require('./_lib/membersession');
 const { cleanFbProfile } = require('./_lib/settings');
+const G = require('./_lib/guard');
 const ADDR = require('./_lib/address.json');
 
 const NAME_RE = /^[\p{L}][\p{L}\s.'’-]{0,39}$/u;
@@ -38,10 +39,11 @@ function addressOf(a) {
   }
   return null;
 }
-const ipOf = (req) => String(req.headers['x-real-ip'] || (req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || '').trim();
+const ipOf = G.ipOf;
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(res, 405, { error: 'method' }); }
+  if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
   if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
   const b = await readJson(req);

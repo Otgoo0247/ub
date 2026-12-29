@@ -111,21 +111,16 @@
       $('me-cu-row').hidden = true; $('me-cp-row').hidden = true; $('me-cc-row').hidden = false;
       $('me-cc').textContent = d.code;
       $('me-cc-copy').addEventListener('click', (e) => copy(d.code, e.currentTarget));
-      $('me-cred-hint').replaceChildren(document.createTextNode('Дараа дахин нэвтрэхдээ '), el('b', null, '/login'), document.createTextNode(' хуудасны «Урилгаар бүртгүүлсэн» табаас энэ кодоо оруулна.'));
+      $('me-cred-hint').replaceChildren(document.createTextNode('Дараа дахин нэвтрэхдээ '), el('b', null, '/login'), document.createTextNode(' хуудасны «Урилгаар бүртгүүлсэн» табаас энэ код болон бүртгүүлсэн утасны дугаараа оруулна.'));
       if (welcome) { $('me-cred').classList.add('is-new'); $('me-cred-hint').prepend(el('b', null, 'Энэ кодыг заавал тэмдэглэж аваарай. ')); }
       $('me-cred').hidden = false;
     }
-    // Нэвтрэх эрх (нэр + нууц үг) — намын гишүүн
+    // Нэвтрэх эрх — намын гишүүн: зөвхөн нэвтрэх нэр (нууц үгийг сервер дахин илгээдэггүй)
     if (d.cred) {
       $('me-cu').textContent = d.cred.username;
-      let shown = false;
-      $('me-cp-show').addEventListener('click', (e) => { shown = !shown; $('me-cp').textContent = shown ? d.cred.password : '••••••••'; e.currentTarget.textContent = shown ? 'Нуух' : 'Харах'; });
+      $('me-cp-row').hidden = true;
       $('me-cu-copy').addEventListener('click', (e) => copy(d.cred.username, e.currentTarget));
-      $('me-cp-copy').addEventListener('click', (e) => copy(d.cred.password, e.currentTarget));
-      if (welcome) {
-        $('me-cred').classList.add('is-new'); $('me-cp').textContent = d.cred.password; $('me-cp-show').textContent = 'Нуух'; shown = true;
-        $('me-cred-hint').replaceChildren(el('b', null, 'Энэ нэвтрэх нэр, нууц үгийг заавал тэмдэглэж аваарай. '), document.createTextNode('Дараа /login хуудсаар нэвтрэхэд хэрэгтэй.'));
-      }
+      $('me-cred-hint').replaceChildren(document.createTextNode('Дараа дахин '), el('b', null, '/login'), document.createTextNode(' хуудсаар энэ нэр, өөрийн нууц үгээр нэвтэрнэ. Нууц үгээ мартсан бол админдаа хандаж шинэчлүүлнэ үү — шинэчилмэгц хуучин нууц үгээр нээсэн бүх төхөөрөмжөөс гарна.'));
       $('me-cred').hidden = false;
     }
     $('me-code').textContent = d.code;

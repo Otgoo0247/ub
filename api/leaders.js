@@ -6,7 +6,8 @@
  * РД хөтчөөс гарахгүй (зөвхөн давхардал шалгахад). Хадгалалт: Upstash Redis `ublead:v1` — gzip → MEMBERS_KEY-ээр шифрлэнэ.
  */
 const zlib = require('zlib');
-const { sessionUser, send, readJson } = require('./_lib/session');
+const { send, readJson } = require('./_lib/session');
+const G = require('./_lib/guard');
 const { storeConfigured, pipeline, seal, open } = require('./_lib/store');
 
 const KEY = 'ublead:v1';
@@ -36,7 +37,7 @@ function sanitize(r, i) {
 }
 
 module.exports = async function handler(req, res) {
-  const admin = sessionUser(req);
+  const admin = await G.adminUser(req);
   if (!admin) return send(res, 401, { error: 'login_required' });
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
   try {
@@ -48,11 +49,10 @@ module.exports = async function handler(req, res) {
       return send(res, 200, data);
     }
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'method' }); }
-    const o = req.headers.origin;
-    if (o) { try { if (new URL(o).host !== req.headers.host) return send(res, 403, { error: 'origin' }); } catch (e) { return send(res, 403, { error: 'origin' }); } }
+    if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
     if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
     const b = await readJson(req, 4 * 1024 * 1024);
-    if (b.action === 'clear') { await pipeline([['DEL', KEY]]); return send(res, 200, { ok: true }); }
+    if (b.action === 'clear') { await pipeline([['DEL', KEY]]); await G.audit(req, 'leaders_clear', ''); return send(res, 200, { ok: true }); }
     if (b.action !== 'replace') return send(res, 400, { error: 'action' });
     if (!Array.isArray(b.rows) || !b.rows.length) return send(res, 400, { error: 'empty' });
     if (b.rows.length > MAX_ROWS) return send(res, 413, { error: 'too_many' });
@@ -67,6 +67,7 @@ module.exports = async function handler(req, res) {
     };
     const z = zlib.gzipSync(Buffer.from(JSON.stringify({ meta, rows }), 'utf8')).toString('base64');
     await pipeline([['SET', KEY, seal({ z })]]);
+    await G.audit(req, 'leaders_replace', `${rows.length} мөр · ${meta.file}`);
     return send(res, 200, { ok: true, rows: rows.length, meta });
   } catch (e) {
     return send(res, 502, { error: 'store_error' });

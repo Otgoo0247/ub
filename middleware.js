@@ -5,6 +5,8 @@
  *   • Бусад (дашбоард, data/*.csv, /irts, js): админ ЭСВЭЛ намын гишүүний сешн → эс бөгөөс /login.
  *     Урилгаар бүртгүүлэгч (ub_member төрөл r) зөвхөн /me (PUBLIC) — бусад хуудсаас /me руу шилжинэ.
  * Тохиргоо дутуу бол хаалттай хэвээр үлдэнэ (fail closed).
+ * Энд зөвхөн күүкийн HMAC-ыг шалгана (хурдан). «Бүх төхөөрөмжөөс гарах», нууц үг шинэчилсний дараах хүчингүй болголтыг
+ * хувийн мэдээлэл буцаадаг API функц бүр api/_lib/guard.js-ээр нэмж шалгана.
  *
  * Environment Variables: AUTH_USERNAME, AUTH_PASSWORD (12+ тэмдэгт), MEMBERS_KEY.
  * Күүкиг api/_lib/session.js, api/_lib/membersession.js үүсгэдэг; энд яг ижил аргаар шалгана.
@@ -12,7 +14,7 @@
 export const config = { matcher: '/:path*', runtime: 'nodejs' };
 
 const COOKIE = 'ub_session';
-const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/admin-login\.html$/, /^\/api\/auth\/?$/, /^\/css\/(tokens|login)\.css$/, /^\/fonts\//, /^\/favicon\.svg$/, /^\/logo\.png$/, /^\/favicon\.ico$/, /^\/icons\//, /^\/manifest\.webmanifest$/, /^\/og-image\.png$/, /^\/404(\.html)?$/, /^\/js\/login\.js$/,
+const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/admin-login\.html$/, /^\/api\/auth\/?$/, /^\/css\/(tokens|login)\.css$/, /^\/fonts\//, /^\/favicon\.svg$/, /^\/logo\.png$/, /^\/favicon\.ico$/, /^\/icons\//, /^\/manifest\.webmanifest$/, /^\/og-image\.png$/, /^\/404(\.html)?$/, /^\/css\/404\.css$/, /^\/robots\.txt$/, /^\/js\/login\.js$/,
   // Урилгын холбоос — нийтэд нээлттэй (зөвхөн урьсан гишүүний товч нэр, дүүрэг харагдана)
   /^\/invite\/?$/, /^\/invite\.html$/, /^\/api\/invite\/?$/, /^\/js\/invite\.js$/,
   /^\/api\/register\/?$/, /^\/js\/invite-address\.json$/,
@@ -45,8 +47,8 @@ async function sessionUser(request) {
   const pass = process.env.AUTH_PASSWORD || '';
   if (!user || pass.length < 12) return null;
   const [v, u, exp, mac] = cookieValue(request).split('.');
-  if (v !== 'v1' || !u || !/^\d+$/.test(exp || '') || Number(exp) < Date.now() / 1000 || !mac) return null;
-  const seed = await crypto.subtle.digest('SHA-256', enc.encode(`ubdash-session-v1|${user}|${pass}|${process.env.MEMBERS_KEY || ''}`));
+  if (v !== 'v1' || !u || !/^\d+$/.test(exp || '') || Number(exp) < Date.now() / 1000 || Number(exp) > Date.now() / 1000 + 8 * 3600 + 60 || !mac) return null;
+  const seed = await crypto.subtle.digest('SHA-256', enc.encode(`ubdash-session-v2|${user}|${pass}|${process.env.MEMBERS_KEY || ''}|${process.env.SESSION_SECRET || ''}`));
   const key = await crypto.subtle.importKey('raw', seed, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const want = b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`v1.${u}.${exp}`)));
   if (want.length !== mac.length) return null;

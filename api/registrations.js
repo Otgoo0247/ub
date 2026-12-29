@@ -3,13 +3,14 @@
  * ?counts=1 — зөвхөн урилгын код тутмын тоо.
  * ?invite=7KQ2M-X9D4P — тухайн гишүүний урилгаар бүртгүүлсэн хүмүүс (гишүүний цонхонд).
  */
-const { sessionUser, send } = require('./_lib/session');
+const { send } = require('./_lib/session');
+const G = require('./_lib/guard');
 const { loadMembers, normalizeInvite } = require('./_lib/members');
 const { storeConfigured, pipeline, open, KEYS } = require('./_lib/store');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return send(res, 405, { error: 'method' }); }
-  if (!sessionUser(req)) return send(res, 401, { error: 'login_required' });
+  if (!(await G.adminUser(req))) return send(res, 401, { error: 'login_required' });
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
   const q = new URL(req.url, 'http://x').searchParams;
   const countsOnly = q.get('counts') === '1';

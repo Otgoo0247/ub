@@ -7,8 +7,8 @@
  * Хадгалалт: Upstash Redis-ийн нэг hash (ubann:v1), зарлал бүр MEMBERS_KEY-ээр шифрлэгдэнэ.
  */
 const crypto = require('crypto');
-const { sessionUser, send, readJson } = require('./_lib/session');
-const { memberCode } = require('./_lib/membersession');
+const { send, readJson } = require('./_lib/session');
+const G = require('./_lib/guard');
 const { storeConfigured, pipeline, seal, open } = require('./_lib/store');
 const { listAnnouncements } = require('./_lib/ann');
 
@@ -31,17 +31,10 @@ function fields(b) {
 
 const all = listAnnouncements;
 
-/* Өөр сайтаас илгээсэн хүсэлтийг хаана (күүки SameSite=Lax ч нэмэлт хамгаалалт). */
-function sameOrigin(req) {
-  const o = req.headers.origin;
-  if (!o) return true;
-  try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
-}
-
 module.exports = async function handler(req, res) {
-  const admin = sessionUser(req);
+  const admin = await G.adminUser(req);
   if (req.method === 'GET') {
-    if (!admin && !memberCode(req)) return send(res, 401, { error: 'login_required' });
+    if (!admin && !(await G.memberUser(req))) return send(res, 401, { error: 'login_required' });
     if (!storeConfigured()) return send(res, 200, { items: [], storage: false });
     try {
       const items = (await all()).map(({ id, title, body, date, time, place, t, u }) => ({ id, title, body, date, time, place, t, u: u || null }));
@@ -50,7 +43,7 @@ module.exports = async function handler(req, res) {
   }
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'method' }); }
   if (!admin) return send(res, 401, { error: 'login_required' });
-  if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
+  if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
   if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
 
@@ -59,6 +52,7 @@ module.exports = async function handler(req, res) {
     if (b.action === 'delete') {
       const id = okId(b.id); if (!id) return send(res, 400, { error: 'id' });
       await pipeline([['HDEL', KEY, id]]);
+      await G.audit(req, 'ann_delete', id);
       return send(res, 200, { ok: true });
     }
     if (b.action === 'create' || b.action === 'update') {
@@ -78,6 +72,7 @@ module.exports = async function handler(req, res) {
       }
       const rec = { ...f, t, u: b.action === 'update' ? new Date().toISOString() : null, by: admin };
       await pipeline([['HSET', KEY, id, seal(rec)]]);
+      await G.audit(req, b.action === 'update' ? 'ann_update' : 'ann_create', f.title);
       return send(res, 200, { ok: true, id });
     }
     return send(res, 400, { error: 'action' });

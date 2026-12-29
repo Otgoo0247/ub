@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/irts.css?v=20261120-25">
   <link rel="stylesheet" href="css/aimag.css?v=20261217-10">
   <link rel="stylesheet" href="css/admin.css?v=20261229-1">
-  <link rel="stylesheet" href="css/admin-app.css?v=20261229-2">
+  <link rel="stylesheet" href="css/admin-app.css?v=20261229-3">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
   <script src="js/tree.js?v=20261120-25" defer></script>
   <script src="js/xlsx-lite.js?v=20261120-25" defer></script>
@@ -34,8 +34,8 @@
   <script src="js/aimag-view.js?v=20261217-10" defer></script>
   <script src="js/admin-aimag.js?v=20261217-3" defer></script>
   <script src="js/adm-ui.js?v=20261229-1" defer></script>
-  <script src="js/admin.js?v=20261229-1" defer></script>
-  <script src="js/admin-shell.js?v=20261229-1" defer></script>
+  <script src="js/admin.js?v=20261229-3" defer></script>
+  <script src="js/admin-shell.js?v=20261229-3" defer></script>
 </head>
 <body data-require="admin" class="adm-body">
   <div class="ub adm adm-app" id="ub">
@@ -246,7 +246,16 @@
         </section>
 
         <section class="adm-page" data-page="tokhirgoo" hidden>
-          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Тохиргоо</h1><p class="adm-subtitle" id="tokhirgoo-sub">Гишүүдэд харагдах холбоос, мэдээлэл</p></div><div class="adm-ph-btns"></div></div>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Тохиргоо</h1><p class="adm-subtitle" id="tokhirgoo-sub">Аюулгүй байдал, гишүүдэд харагдах холбоос</p></div><div class="adm-ph-btns"></div></div>
+          <div class="adm-card adm-sec" id="sec-card">
+            <div class="adm-cardhead adm-cardhead-0"><div><h2 class="adm-h2">Аюулгүй байдал</h2>
+              <p class="adm-note">Админы нэвтрэлт, эмзэг үйлдлүүдийг энд тэмдэглэнэ. 30 минут идэвхгүй бол админ хэсгээс автоматаар гарна.</p></div>
+              <button type="button" class="adm-btn" id="sec-revoke">Бусад бүх төхөөрөмжөөс гарах</button></div>
+            <div class="adm-secgrid" id="sec-status"></div>
+            <p class="adm-sum adm-sum-0" id="sec-msg" role="status"></p>
+            <h3 class="adm-sub">Сүүлийн үйлдлүүд</h3>
+            <div id="sec-log"></div>
+          </div>
           <section class="adm-pane" id="adm-cfg" aria-label="Тохиргоо">
         <div class="adm-card">
           <h2 class="adm-h2">Facebook групп</h2>
