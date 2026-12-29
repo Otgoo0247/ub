@@ -1,0 +1,17 @@
+# Vercel руу зөвхөн вэб сайтын файлууд илгээгдэнэ.
+# Хувь хүний мэдээлэлтэй Excel, эх shapefile, өгөгдөл бэлтгэх хэрэгслийг хэзээ ч илгээхгүй.
+tools/
+*.xlsx
+*.xls
+*.csv.bak
+*.shp
+*.shx
+*.dbf
+*.sbn
+*.sbx
+*.prj
+*.cpg
+*.shp.xml
+node_modules/
+README.md
+*.key

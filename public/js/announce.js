@@ -10,7 +10,7 @@
     storage_not_configured: 'Хадгалах сан (Upstash Redis) холбогдоогүй байна.', login_required: 'Сешн дууссан. Дахин нэвтэрнэ үү.',
     not_found: 'Энэ зарлал устгагдсан байна.', store_error: 'Сантай холбогдоход алдаа гарлаа. Дахин оролдоно уу.',
   };
-  let dlg = null, editing = null;
+  let dlg = null, editing = null, byId = new Map();
   const $ = (s) => dlg.querySelector(s);
 
   function field(label, ctrl, cls) { const l = el('label', `ann-f${cls ? ` ${cls}` : ''}`); l.append(el('span', null, label), ctrl); return l; }
@@ -102,9 +102,10 @@
     const d = await window.UBAnn.load(true);
     const sec = window.UBAnn.section(d, { heading: 'Нийтэлсэн зарлал', empty: d && d.storage === false ? 'Хадгалах сан (Upstash Redis) холбогдоогүй тул зарлал хадгалагдахгүй.' : 'Одоогоор зарлал алга. Дээрх маягтаар эхний зарлалаа оруулна уу.' });
     // Админд бүгдийг нь харуулж, засах/устгах товч нэмнэ
+    byId = new Map();
     sec.querySelectorAll('.ann-item').forEach((li, i) => {
       li.hidden = false;
-      const a = d.items[i];
+      const a = d.items[i]; byId.set(a.id, [a, li]);
       const ops = el('div', 'ann-ops');
       const eb = el('button', null, 'Засах'); eb.type = 'button'; eb.addEventListener('click', () => edit(a, li));
       const db = el('button', 'is-del', 'Устгах'); db.type = 'button'; db.addEventListener('click', () => remove(a, db));
@@ -116,13 +117,22 @@
     const all = sec.querySelector('.ann-all'); if (all) all.remove();
     sec.style.border = '0'; sec.style.padding = '0';
     box.replaceChildren(sec);
+    document.dispatchEvent(new CustomEvent('adm:ann', { detail: d }));
   }
 
   function mount(container) {
     if (!window.UBAnn) { container.textContent = 'Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'; return; }
     if (!dlg) build(container); else if (!container.contains(dlg)) container.replaceChildren(dlg);
-    refresh();
+    return refresh();
+  }
+  /* Арга хэмжээний хуудаснаас: тодорхой зарлалыг засах, эсвэл шинэ маягтыг нээх */
+  function editId(id) { const x = byId.get(id); if (x) edit(x[0], x[1]); }
+  function focusNew(date) {
+    if (!dlg) return;
+    clearForm();
+    const f = $('.ann-form'); if (date) f.elements.date.value = date;
+    f.elements.title.focus(); f.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  window.UBAnnAdmin = { mount };
+  window.UBAnnAdmin = { mount, edit: editId, focusNew };
 })();

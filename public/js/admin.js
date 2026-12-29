@@ -25,24 +25,8 @@
   /* Facebook профайлын жижиг холбоос (зөвхөн facebook.com хаяг) */
   const fbLink = (url) => { if (!/^https:\/\/(www\.)?(facebook\.com|fb\.com|fb\.me)\//.test(url || '')) return null; const a = el('a', 'adm-fb', 'f'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = `Facebook: ${url}`; a.setAttribute('aria-label', 'Facebook профайл'); return a; };
 
-  /* ---------- Табууд ---------- */
-  const TABS = { people: ['tab-people', 'adm-people', 'urisan'], ann: ['tab-ann', 'adm-ann', 'zarlal'], cfg: ['tab-cfg', 'adm-cfg', 'tokhirgoo'], att: ['tab-att', 'adm-att', 'irts'], cred: ['tab-cred', 'adm-cred', 'erh'], aimag: ['tab-aimag', 'adm-aimag', 'aimag'] };
-  function show(name, push) {
-    Object.entries(TABS).forEach(([k, [t, p]]) => { $(t).setAttribute('aria-selected', String(k === name)); $(p).hidden = k !== name; });
-    if (name === 'ann' && window.UBAnnAdmin) { window.UBAnnAdmin.mount($('adm-ann-box')); }
-    if (name === 'cfg') loadCfg();
-    if (name === 'att') loadAtt();
-    if (name === 'cred') loadCred();
-    if (name === 'aimag' && window.UBAimag) window.UBAimag.mount();
-    if (push) history.replaceState(null, '', `#${TABS[name][2]}`);
-  }
-  $('tab-people').addEventListener('click', () => show('people', true));
-  $('tab-ann').addEventListener('click', () => show('ann', true));
-  $('tab-cfg').addEventListener('click', () => show('cfg', true));
-  $('tab-att').addEventListener('click', () => show('att', true));
-  $('tab-cred').addEventListener('click', () => show('cred', true));
-  $('tab-aimag').addEventListener('click', () => show('aimag', true));
-  const startTab = Object.keys(TABS).find((k) => `#${TABS[k][2]}` === location.hash) || 'people';
+  /* Хуудас хоорондын шилжилтийг admin-shell.js хариуцна; энд өгөгдөл ачаалах, зурах функцууд (window.UBAdmin). */
+  const UI = window.UBAdmUI;
 
   /* ---------- Тохиргоо: Facebook групп ---------- */
   let cfgLoaded = false;
@@ -96,10 +80,12 @@
     lightbox.replaceChildren(img, el('p', null, `${r.name} · ${r.eventTitle} · ${stamp(r.t)}`));
     lightbox.showModal();
   }
+  let attP = null;
   function loadAtt(force) {
-    if (att.loading || (att.items && !force)) return;
+    if (att.loading) return attP;
+    if (att.items && !force) return Promise.resolve(att.items);
     att.loading = true; $('att-sum').textContent = 'Ачаалж байна…';
-    fetch('/api/attendance', { credentials: 'same-origin' }).then(async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) })).then(({ status, d }) => {
+    attP = fetch('/api/attendance', { credentials: 'same-origin' }).then(async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) })).then(({ status, d }) => {
       att.loading = false;
       if (status === 401) { location.assign('/admin-login?next=/admin%23irts'); return; }
       if (status === 503) { $('att-sum').textContent = 'Ирцийн сан (Upstash Redis) холбогдоогүй байна.'; return; }
@@ -110,7 +96,14 @@
       sel.replaceChildren(new Option('Бүх үйл ажиллагаа', ''), ...[...evs.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([k, v]) => new Option(v, k)));
       sel.value = evs.has(att.ev) ? att.ev : (att.ev = '');
       attKpis(); renderAtt();
-    }).catch(() => { att.loading = false; $('att-sum').textContent = 'Сервертэй холбогдож чадсангүй.'; });
+      document.dispatchEvent(new CustomEvent('adm:att', { detail: att.items }));
+      return att.items;
+    }).catch(() => { att.loading = false; $('att-sum').textContent = 'Сервертэй холбогдож чадсангүй.'; return null; });
+    return attP;
+  }
+  function setAttEvent(key) {
+    att.ev = key || ''; att.date = ''; att.q = ''; $('att-date').value = ''; $('att-q').value = '';
+    const sel = $('att-ev'); if (att.items) { if (![...sel.options].some((o) => o.value === att.ev)) att.ev = ''; sel.value = att.ev; renderAtt(); }
   }
   function attFiltered() {
     const q = att.q.trim().toLowerCase();
@@ -120,9 +113,12 @@
   function attKpis() {
     const today = ubDay(new Date().toISOString());
     const its = att.items;
-    const items = [['Өнөөдөр', its.filter((r) => r.date === today).length, 'ирц', true], ['Нийт ирц', its.length, 'бүртгэл'],
-      ['Оролцсон гишүүн', new Set(its.map((r) => r.code)).size, 'хүн'], ['Үйл ажиллагаа', new Set(its.map((r) => (r.event === 'general' ? `g${r.date}` : r.event))).size, 'удаа']];
-    $('att-kpis').replaceChildren(...items.map(([l, v, u, brand]) => { const k = el('div', `adm-kpi${brand ? ' is-brand' : ''}`); k.append(el('span', 'adm-kpi-l', l), el('b', 'adm-kpi-v', int(v)), el('span', 'adm-kpi-u', u)); return k; }));
+    const evN = new Set(its.map((r) => (r.event === 'general' ? `g${r.date}` : r.event))).size;
+    UI.kpis($('att-kpis'), [
+      { icon: 'clipboard', label: 'Өнөөдрийн ирц', value: its.filter((r) => r.date === today).length, sub: today, brand: true },
+      { icon: 'bars', label: 'Нийт ирц', value: its.length, sub: 'зурагтай бүртгэл' },
+      { icon: 'users', label: 'Оролцсон гишүүн', value: new Set(its.map((r) => r.code)).size, sub: 'давхардаагүй тоо' },
+      { icon: 'calendar', label: 'Арга хэмжээ', value: evN, sub: 'ирц авсан удаа' }]);
   }
   function attCard(r) {
     const c = el('article', 'att-card');
@@ -161,9 +157,9 @@
     if (!list.length) { grid.replaceChildren(el('p', 'adm-empty', att.items.length ? 'Шүүлтэд тохирох ирц алга.' : 'Одоогоор ирц бүртгэгдээгүй байна. Гишүүд дашбоардын «Ирц бүртгүүлэх» товчоор бүртгүүлнэ.')); return; }
     grid.replaceChildren(...list.map(attCard));
   }
-  function exportAtt() {
+  function exportAtt(all) {
     if (!window.UBXlsx) { alert('Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'); return; }
-    const list = attFiltered().slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    const list = (all === true ? att.items : attFiltered()).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
     const HEAD = ['№', 'Огноо', 'Цаг', 'Үйл ажиллагаа', 'Нэр', 'Төрөл', 'Код', 'Хороо/хаяг', 'Зураг авсан'];
     const WIDTH = [5, 12, 8, 30, 26, 12, 14, 26, 17];
     const rows = list.map((r, i) => [i + 1, r.date, hm(r.t), r.eventTitle, r.name, r.kind === 'member' ? 'Намын гишүүн' : 'Бүртгүүлэгч', r.code, r.place, r.shot ? stamp(r.shot) : '']);
@@ -174,7 +170,7 @@
   $('att-q').addEventListener('input', (e) => { att.q = e.target.value; renderAtt(); });
   $('att-reset').addEventListener('click', () => { att.ev = att.date = att.q = ''; $('att-ev').value = ''; $('att-date').value = ''; $('att-q').value = ''; renderAtt(); });
   $('att-refresh').addEventListener('click', () => loadAtt(true));
-  $('att-xl').addEventListener('click', exportAtt);
+  $('att-xl').addEventListener('click', () => exportAtt());
 
   /* ---------- Нэвтрэх эрх ---------- */
   const cr = { items: null, q: '', kind: '', has: '', show: false, loading: false, limit: PAGE };
@@ -192,8 +188,11 @@
   const loadCred = () => credFetch(false);
   function credKpis() {
     const its = cr.items, has = its.filter((x) => x.username).length;
-    const items = [['Нийт хүн', its.length, 'хүн'], ['Эрхтэй', has, 'хүн', true], ['Эрхгүй', its.length - has, 'хүн'], ['Намын гишүүн', its.filter((x) => x.kind === 'member').length, 'хүн']];
-    $('cred-kpis').replaceChildren(...items.map(([l, v, u, brand]) => { const k = el('div', `adm-kpi${brand ? ' is-brand' : ''}`); k.append(el('span', 'adm-kpi-l', l), el('b', 'adm-kpi-v', int(v)), el('span', 'adm-kpi-u', u)); return k; }));
+    UI.kpis($('cred-kpis'), [
+      { icon: 'key', label: 'Эрхтэй', value: has, sub: `нийт ${int(its.length)} хүнээс`, brand: true },
+      { icon: 'users', label: 'Нийт хүн', value: its.length, sub: 'нэвтрэх эрхийн жагсаалт' },
+      { icon: 'flag', label: 'Эрхгүй', value: its.length - has, sub: its.length - has ? 'эрх үүсгэх шаардлагатай' : 'бүгд эрхтэй' },
+      { icon: 'userplus', label: 'Намын гишүүн', value: its.filter((x) => x.kind === 'member').length, sub: 'хүн' }]);
     const missing = its.length - has;
     $('cred-gen').disabled = !missing; $('cred-gen').textContent = missing ? `Эрхгүй бүх хүнд үүсгэх (${int(missing)})` : 'Бүх хүн эрхтэй';
   }
@@ -266,17 +265,17 @@
     try { const d = await credPost({ action: 'generate' }); cr.items = null; await credFetch(true); $('cred-sum').textContent += ` · ${int(d.made)} хүнд шинээр эрх үүслээ`; }
     catch (err) { b.disabled = false; b.textContent = 'Алдаа — дахин оролдох'; }
   });
-  $('cred-xl').addEventListener('click', () => {
+  function exportCred(all) {
     if (!window.UBXlsx) { alert('Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'); return; }
-    const list = credFiltered().filter((x) => x.username);
+    const list = (all === true ? cr.items : credFiltered()).filter((x) => x.username);
     const HEAD = ['№', 'Нэр', 'Төрөл', 'Хороо / хаяг', 'Нэвтрэх нэр', 'Нууц үг', 'Нэвтрэх хаяг', 'Үүсгэсэн'];
     const WIDTH = [5, 28, 13, 26, 18, 12, 32, 17];
     const url = `${location.origin}/login`;
     window.UBXlsx.download(`nevtrekh_erkh_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Нэвтрэх эрх', HEAD,
       list.map((x, i) => [i + 1, x.name, x.kind === 'member' ? 'Намын гишүүн' : 'Бүртгүүлэгч', x.place, x.username, x.password, url, x.t ? stamp(x.t) : '']), WIDTH);
-  });
+  }
+  $('cred-xl').addEventListener('click', () => exportCred());
 
-  show(startTab, false);
 
   /* ---------- Урьсан хүмүүс ---------- */
   const st = { view: 'list', q: '', place: '', kind: '', limit: PAGE };
@@ -306,24 +305,22 @@
   function kpis() {
     const weekAgo = Date.now() - 7 * 86400000;
     const memberCodes = new Set(rows.filter((r) => r.inv.kind === 'member').map((r) => r.invCode));
-    const items = [
-      ['Нийт бүртгүүлэгч', rows.length, 'хүн', true],
-      ['Урьсан намын гишүүн', memberCodes.size, 'гишүүн'],
-      ['Бүртгүүлэгчийн урьсан', rows.filter((r) => r.inv.kind === 'reg').length, 'хүн'],
-      ['Сүүлийн 7 хоногт', rows.filter((r) => Date.parse(r.t) >= weekAgo).length, 'хүн'],
-    ];
-    $('adm-kpis').replaceChildren(...items.map(([l, v, u, brand]) => {
-      const k = el('div', `adm-kpi${brand ? ' is-brand' : ''}`);
-      k.append(el('span', 'adm-kpi-l', l), el('b', 'adm-kpi-v', int(v)), el('span', 'adm-kpi-u', u));
-      return k;
-    }));
+    const wk = rows.filter((r) => Date.parse(r.t) >= weekAgo).length, fb = rows.filter((r) => r.fb).length;
+    UI.kpis($('adm-kpis'), [
+      { icon: 'users', label: 'Нийт бүртгүүлэгч', value: rows.length, sub: `сүүлийн 7 хоногт +${int(wk)}`, brand: true },
+      { icon: 'userplus', label: 'Урьсан намын гишүүн', value: memberCodes.size, sub: 'урилгын кодоо ашигласан' },
+      { icon: 'tree', label: 'Бүртгүүлэгчийн урьсан', value: rows.filter((r) => r.inv.kind === 'reg').length, sub: 'дараагийн үеийн бүртгэл' },
+      { icon: 'facebook', label: 'Facebook холбоостой', value: fb, sub: rows.length ? `${Math.round((fb / rows.length) * 100)}% нь холбоос үлдээсэн` : '—' }]);
+    const c1 = $('adm-c-list'), c2 = $('adm-c-group');
+    if (c1) c1.textContent = int(rows.length);
+    if (c2) c2.textContent = int(new Set(rows.map((r) => r.invCode)).size);
   }
 
   function fillPlaces() {
     const s = $('adm-place');
     const ds = [...new Set(rows.filter((r) => r.addr && r.addr.type === 'city').map((r) => r.addr.district))].sort(byMn);
     const hasAimag = rows.some((r) => r.addr && r.addr.type === 'aimag');
-    s.replaceChildren(new Option('Бүгд', ''), ...ds.map((d) => new Option(`${d} дүүрэг`, d)), ...(hasAimag ? [new Option('Орон нутаг (аймаг)', 'aimag')] : []));
+    s.replaceChildren(new Option('Бүх байршил', ''), ...ds.map((d) => new Option(`${d} дүүрэг`, d)), ...(hasAimag ? [new Option('Орон нутаг (аймаг)', 'aimag')] : []));
     s.value = st.place;
   }
 
@@ -433,9 +430,10 @@
     body.replaceChildren(...(st.view === 'group' ? renderGroups(list) : renderList(list)));
   }
 
-  function exportXlsx() {
+  function exportXlsx(all) {
     if (!window.UBXlsx) { alert('Excel үүсгэх файл ачаалагдаагүй байна. Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'); return; }
-    const list = filtered().slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    if (!rows) return;
+    const list = (all === true ? rows : filtered()).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
     const HEAD = ['№', 'Овог', 'Нэр', 'Төрсөн огноо', 'Нас', 'Хүйс', 'Утас', 'Facebook', 'Хот/аймаг', 'Дүүрэг/сум', 'Хороо', 'Бүртгүүлсэн', 'Өөрийн урилгын код', 'Өөрөө урьсан', 'Урьсан хүн', 'Урьсан хүний төрөл', 'Урьсан хүний код', 'Урьсан хүний байршил'];
     const WIDTH = [5, 16, 16, 13, 6, 10, 12, 36, 14, 16, 12, 17, 18, 12, 26, 14, 16, 26];
     const data = list.map((r, i) => {
@@ -447,9 +445,9 @@
     window.UBXlsx.download(`urisan_khumuus_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Урьсан хүмүүс', HEAD, data, WIDTH);
   }
 
-  document.querySelectorAll('.adm-bar [data-view]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#adm-people [data-view]').forEach((b) => b.addEventListener('click', () => {
     st.view = b.dataset.view; st.limit = PAGE;
-    document.querySelectorAll('.adm-bar [data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('#adm-people [data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     if (rows) render();
   }));
   let qt = 0;
@@ -457,7 +455,7 @@
   $('adm-place').addEventListener('change', (e) => { st.place = e.target.value; st.limit = PAGE; if (rows) render(); });
   $('adm-kind').addEventListener('change', (e) => { st.kind = e.target.value; st.limit = PAGE; if (rows) render(); });
   $('adm-reset').addEventListener('click', () => { st.q = st.place = st.kind = ''; $('adm-q').value = ''; $('adm-place').value = ''; $('adm-kind').value = ''; st.limit = PAGE; render(); });
-  $('adm-xl').addEventListener('click', exportXlsx);
+  $('adm-xl').addEventListener('click', () => exportXlsx());
   $('adm-alltree').addEventListener('click', openAllTree);
 
   fetch('/api/registrations', { credentials: 'same-origin' })
@@ -469,6 +467,18 @@
       rows = prepare(d.rows || []);
       kpis(); fillPlaces(); render();
       $('adm-alltree').disabled = !rows.length;
+      document.dispatchEvent(new CustomEvent('adm:rows', { detail: rows }));
     })
     .catch(() => { $('adm-sum').textContent = 'Сервертэй холбогдож чадсангүй.'; });
+
+  function setPeopleQuery(q) { st.q = q || ''; $('adm-q').value = st.q; st.limit = PAGE; if (rows) render(); }
+  window.UBAdmin = {
+    rows: () => rows, treeOf, openAllTree, fmtCode, stamp, place,
+    loadAtt, attItems: () => att.items, setAttEvent, exportAtt,
+    loadCred, exportCred, credItems: () => cr.items,
+    loadCfg, exportPeople: exportXlsx, setPeopleQuery,
+    mountAnn: () => (window.UBAnnAdmin ? window.UBAnnAdmin.mount($('adm-ann-box')) : null),
+    mountAimag: () => { if (window.UBAimag) window.UBAimag.mount(); },
+  };
+  document.dispatchEvent(new Event('adm:ready'));
 })();

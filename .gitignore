@@ -1,0 +1,22 @@
+.vercel
+node_modules/
+tools/node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+# Эх shapefile-уудыг репод оруулахгүй (том хэмжээтэй)
+*.shp
+*.shx
+*.dbf
+*.sbn
+*.sbx
+*.prj
+*.cpg
+*.shp.xml
+# Нэгтгэлийн Excel-д хувь хүний мэдээлэл (регистр, нэр, утас) байдаг тул репод оруулахгүй
+*.xlsx
+*.xls
+
+# Гишүүдийн шифрийн түлхүүр — ХЭЗЭЭ Ч репод оруулахгүй
+*.key
+tools/members.key

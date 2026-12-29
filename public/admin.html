@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
-  <title>Админ хэсэг</title>
+  <title>Админ · SDS нэгдсэн хяналтын систем</title>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#E3262C">
+  <meta name="theme-color" content="#070B34">
   <script src="js/role.js?v=20261120-25"></script>
   <link rel="stylesheet" href="css/tokens.css?v=20261120-25">
   <link rel="stylesheet" href="css/ub.css?v=20261120-25">
@@ -19,12 +19,13 @@
   <link rel="stylesheet" href="css/me.css?v=20261120-8">
   <link rel="stylesheet" href="css/irts.css?v=20261120-25">
   <link rel="stylesheet" href="css/aimag.css?v=20261217-10">
-  <link rel="stylesheet" href="css/admin.css?v=20261217-3">
+  <link rel="stylesheet" href="css/admin.css?v=20261229-1">
+  <link rel="stylesheet" href="css/admin-app.css?v=20261229-1">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
   <script src="js/tree.js?v=20261120-25" defer></script>
   <script src="js/xlsx-lite.js?v=20261120-25" defer></script>
   <script src="js/ann.js?v=20261120-25" defer></script>
-  <script src="js/announce.js?v=20261120-25" defer></script>
+  <script src="js/announce.js?v=20261229-1" defer></script>
   <script src="js/session.js?v=20261120-25" defer></script>
   <script src="js/minimap.js?v=20261120-25" defer></script>
   <script src="js/xlsx-read.js?v=20261217-3" defer></script>
@@ -32,50 +33,83 @@
   <script src="js/topojson-client.min.js?v=3.1.0" defer></script>
   <script src="js/aimag-view.js?v=20261217-10" defer></script>
   <script src="js/admin-aimag.js?v=20261217-3" defer></script>
-  <script src="js/admin.js?v=20261217-3" defer></script>
+  <script src="js/adm-ui.js?v=20261229-1" defer></script>
+  <script src="js/admin.js?v=20261229-1" defer></script>
+  <script src="js/admin-shell.js?v=20261229-1" defer></script>
 </head>
-<body data-require="admin">
-  <main id="dash-root">
-    <div class="ub adm" id="ub">
-      <header class="ub-head">
-        <div class="ub-userbar"><span class="ub-user" id="ub-user"></span><a class="ub-btn ub-btn-ghost adm-back" href="/?as=admin">← Дашбоард</a><button type="button" class="ub-btn ub-btn-ghost" id="ub-logout">Гарах</button></div>
-        <div class="ub-title-row"><img class="ub-logo" src="logo.png?v=20261120-1" alt="SDS лого" width="60" height="60"><h1 class="ub-title">Админ хэсэг</h1></div>
+<body data-require="admin" class="adm-body">
+  <div class="ub adm adm-app" id="ub">
+    <aside class="adm-side" id="adm-side" aria-label="Үндсэн цэс">
+      <a class="adm-brand" href="#samb" data-nav="samb" aria-label="SDS — нэгдсэн хяналтын систем, хяналтын самбар">
+        <span class="adm-brand-row"><img src="img/sds-wordmark.png?v=1" alt="SDS" width="117" height="42"><b class="adm-brand-tag">-1D</b></span>
+        <span class="adm-brand-sub">Нэгдсэн хяналтын систем</span>
+      </a>
+      <nav class="adm-nav">
+        <p class="adm-nav-h">Үндсэн</p>
+        <a class="adm-nav-a" href="#samb" data-nav="samb"><span class="adm-ic" data-ic="grid"></span><span class="adm-nav-t">Хяналтын самбар</span></a>
+        <a class="adm-nav-a" href="#salbar" data-nav="salbar"><span class="adm-ic" data-ic="network"></span><span class="adm-nav-t">Салбарын сүлжээ</span></a>
+        <a class="adm-nav-a" href="#gishuun" data-nav="gishuun"><span class="adm-ic" data-ic="users"></span><span class="adm-nav-t">Гишүүнчлэл</span><span class="adm-nbadge" data-badge="gishuun" hidden></span></a>
+        <a class="adm-nav-a" href="#surguuli" data-nav="surguuli"><span class="adm-ic" data-ic="school"></span><span class="adm-nav-t">Сургууль, ЕБС</span></a>
+        <a class="adm-nav-a" href="#dotuur" data-nav="dotuur"><span class="adm-ic" data-ic="building"></span><span class="adm-nav-t">Дотуур байр</span></a>
+        <p class="adm-nav-h">Үйл ажиллагаа</p>
+        <a class="adm-nav-a" href="#arga" data-nav="arga"><span class="adm-ic" data-ic="calendar"></span><span class="adm-nav-t">Арга хэмжээ</span><span class="adm-nbadge" data-badge="arga" hidden></span></a>
+        <a class="adm-nav-a" href="#irts" data-nav="irts"><span class="adm-ic" data-ic="clipboard"></span><span class="adm-nav-t">Ирц бүртгэл</span><span class="adm-nbadge" data-badge="irts" hidden></span></a>
+        <a class="adm-nav-a" href="#zarlal" data-nav="zarlal"><span class="adm-ic" data-ic="megaphone"></span><span class="adm-nav-t">Зар мэдээлэл</span></a>
+        <p class="adm-nav-h">Хяналт</p>
+        <a class="adm-nav-a" href="#soshial" data-nav="soshial"><span class="adm-ic" data-ic="bars"></span><span class="adm-nav-t">Сошиал хяналт</span></a>
+        <a class="adm-nav-a" href="#erembe" data-nav="erembe"><span class="adm-ic" data-ic="trophy"></span><span class="adm-nav-t">Эрэмбэ</span></a>
+        <a class="adm-nav-a" href="#tailan" data-nav="tailan"><span class="adm-ic" data-ic="download"></span><span class="adm-nav-t">Тайлан</span></a>
+      </nav>
+      <svg class="adm-side-deco" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 300 22v26L70 120Z" fill="#1A4BFF"/><path d="M0 120 300 0v16L34 120Z" fill="#0E2BB8"/><path d="M150 120 300 54v12L184 120Z" fill="#FFD21F"/></svg>
+    </aside>
+    <div class="adm-scrim" id="adm-scrim" hidden></div>
+
+    <div class="adm-main">
+      <header class="adm-top">
+        <button type="button" class="adm-iconbtn adm-burger" id="adm-burger" aria-label="Цэс нээх" aria-controls="adm-side" aria-expanded="false"><span class="adm-ic" data-ic="menu"></span></button>
+        <button type="button" class="adm-searchbtn" id="adm-search-open" aria-haspopup="dialog"><span class="adm-ic" data-ic="search"></span><span>Хайх…</span><kbd>Ctrl K</kbd></button>
+        <div class="adm-top-r">
+          <div class="adm-pop-wrap">
+            <button type="button" class="adm-iconbtn adm-bell" id="adm-bell" aria-label="Мэдэгдэл" aria-haspopup="true" aria-expanded="false"><span class="adm-ic" data-ic="bell"></span><span class="adm-dot" id="adm-bell-dot" hidden></span></button>
+            <div class="adm-pop adm-notes" id="adm-notes" hidden></div>
+          </div>
+          <span class="adm-top-sep" aria-hidden="true"></span>
+          <div class="adm-pop-wrap">
+            <button type="button" class="adm-userbtn" id="adm-userbtn" aria-haspopup="true" aria-expanded="false">
+              <span class="adm-avatar" id="adm-avatar">А</span>
+              <span class="adm-user-tx"><b id="ub-user">Админ</b><small>Админ</small></span><span class="adm-ic" data-ic="chevron"></span>
+            </button>
+            <div class="adm-pop adm-umenu" id="adm-umenu" hidden>
+              <a href="/?as=admin"><span class="adm-ic" data-ic="home"></span>Үндсэн дашбоард</a>
+              <a href="#tokhirgoo" data-nav="tokhirgoo"><span class="adm-ic" data-ic="settings"></span>Тохиргоо</a>
+              <button type="button" id="ub-logout"><span class="adm-ic" data-ic="logout"></span>Гарах</button>
+            </div>
+          </div>
+        </div>
       </header>
 
-      <nav class="adm-tabs" role="tablist" aria-label="Админ хэсгүүд">
-        <button type="button" role="tab" class="adm-tab" id="tab-people" aria-controls="adm-people" aria-selected="true">Урьсан хүмүүс</button>
-        <button type="button" role="tab" class="adm-tab" id="tab-aimag" aria-controls="adm-aimag" aria-selected="false">21 аймаг</button>
-        <button type="button" role="tab" class="adm-tab" id="tab-ann" aria-controls="adm-ann" aria-selected="false">Үйл ажиллагааны зарлал</button>
-        <button type="button" role="tab" class="adm-tab" id="tab-att" aria-controls="adm-att" aria-selected="false">Ирц</button>
-        <button type="button" role="tab" class="adm-tab" id="tab-cred" aria-controls="adm-cred" aria-selected="false">Нэвтрэх эрх</button>
-        <button type="button" role="tab" class="adm-tab" id="tab-cfg" aria-controls="adm-cfg" aria-selected="false">Тохиргоо</button>
-      </nav>
-
-      <section class="adm-pane" id="adm-people" role="tabpanel" aria-labelledby="tab-people">
-        <div class="adm-kpis" id="adm-kpis"></div>
-        <div class="ub-card">
-          <div class="adm-bar">
-            <div class="ub-segmini" role="group" aria-label="Харагдац">
-              <button type="button" data-view="list" aria-pressed="true">Бүх бүртгүүлэгч</button>
-              <button type="button" data-view="group" aria-pressed="false">Урьсан хүнээр</button>
+      <main class="adm-content" id="dash-main">
+        <section class="adm-page" data-page="samb" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Хяналтын самбар</h1><p class="adm-subtitle" id="home-sub">Ачаалж байна…</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="home-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button><button type="button" class="adm-btn is-primary" id="home-add"><span class="adm-ic" data-ic="plus"></span><span>Арга хэмжээ нэмэх</span></button></div></div>
+          <div class="adm-kpis" id="home-kpis"></div>
+          <div class="adm-homegrid">
+            <div class="adm-homecol">
+              <div class="adm-card" id="home-trend"></div>
+              <div class="adm-card adm-card-flush" id="home-recent"></div>
             </div>
-            <button type="button" class="ubt-open adm-alltree" id="adm-alltree" disabled><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 8h3c3 0 3-5 6-5h3M5 8c3 0 3 5 6 5h3M5 8h9"/></svg>Нийт урилгын мод</button>
-            <label class="ub-field"><span>Хайх</span><input type="search" class="ub-names-q adm-q" id="adm-q" placeholder="Нэр, утас, урьсан хүн, код"></label>
-            <label class="ub-field"><span>Оршин суугаа газар</span><select class="dash-select" id="adm-place"></select></label>
-            <label class="ub-field"><span>Урьсан хүн</span><select class="dash-select" id="adm-kind">
-              <option value="">Бүгд</option><option value="member">Намын гишүүн</option><option value="reg">Бүртгүүлэгч</option></select></label>
-            <button type="button" class="ub-reset" id="adm-reset" hidden>Шүүлтүүр цэвэрлэх</button>
-            <button type="button" class="ub-xl-btn is-big adm-xl" id="adm-xl">Excel-ээр татах</button>
+            <div class="adm-homecol">
+              <div class="adm-card" id="home-events"></div>
+              <div class="adm-card" id="home-top"></div>
+            </div>
           </div>
-          <p class="adm-sum" id="adm-sum" role="status">Ачаалж байна…</p>
-          <div id="adm-body"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="adm-pane" id="adm-aimag" role="tabpanel" aria-labelledby="tab-aimag" hidden>
-        <div class="ub-card ag-head">
+        <section class="adm-page" data-page="salbar" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Салбарын сүлжээ</h1><p class="adm-subtitle" id="salbar-sub">7 бүс · 21 аймаг · 330 сум · 9 дүүрэг — SDS 1000 ахлагчийн нэгдсэн бүртгэл</p></div><div class="adm-ph-btns"></div></div>
+          <section class="adm-pane" id="adm-aimag" aria-label="21 аймаг">
+        <div class="adm-card ag-head">
           <div class="ag-headtx">
-            <h2 class="adm-h2">21 аймгийн ахлагчдын бүртгэл</h2>
+            <h2 class="adm-h2">Ахлагчдын бүртгэл</h2>
             <p class="adm-note" id="ag-meta">Ачаалж байна…</p>
           </div>
           <div class="ag-headbtns">
@@ -85,59 +119,154 @@
         </div>
         <div id="ag-body"></div>
       </section>
+        </section>
 
-      <section class="adm-pane" id="adm-ann" role="tabpanel" aria-labelledby="tab-ann" hidden>
-        <div class="ub-card" id="adm-ann-box"></div>
-      </section>
-
-      <section class="adm-pane" id="adm-att" role="tabpanel" aria-labelledby="tab-att" hidden>
-        <div class="adm-kpis" id="att-kpis"></div>
-        <div class="ub-card">
-          <div class="adm-bar">
-            <label class="ub-field ub-field-wide"><span>Үйл ажиллагаа</span><select class="dash-select" id="att-ev"></select></label>
-            <label class="ub-field"><span>Огноо</span><input type="date" class="ub-names-q adm-q" id="att-date"></label>
-            <label class="ub-field"><span>Хайх</span><input type="search" class="ub-names-q adm-q" id="att-q" placeholder="Нэр, код, хороо"></label>
-            <button type="button" class="ub-reset" id="att-reset" hidden>Шүүлтүүр цэвэрлэх</button>
-            <button type="button" class="me-ghost adm-refresh" id="att-refresh">↻ Шинэчлэх</button>
-            <button type="button" class="ub-xl-btn is-big adm-xl" id="att-xl" disabled>Excel-ээр татах</button>
+        <section class="adm-page" data-page="gishuun" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Гишүүнчлэл</h1><p class="adm-subtitle" id="gishuun-sub">Урилгаар бүртгүүлсэн хүмүүс ба намын гишүүдийн нэвтрэх эрх</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="adm-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button><button type="button" class="adm-btn is-primary" id="adm-alltree" disabled><span class="adm-ic" data-ic="tree"></span><span>Нийт урилгын мод</span></button></div></div>
+          <div class="adm-subnav" role="tablist" aria-label="Гишүүнчлэлийн хэсэг">
+            <button type="button" role="tab" data-sub="urisan" aria-selected="true"><span class="adm-ic" data-ic="userplus"></span>Урьсан хүмүүс</button>
+            <button type="button" role="tab" data-sub="erh" aria-selected="false"><span class="adm-ic" data-ic="key"></span>Нэвтрэх эрх</button>
           </div>
-          <p class="adm-sum" id="att-sum" role="status">Ачаалж байна…</p>
-          <div class="att-grid" id="att-grid"></div>
-        </div>
-      </section>
-
-      <section class="adm-pane" id="adm-cred" role="tabpanel" aria-labelledby="tab-cred" hidden>
-        <div class="adm-kpis" id="cred-kpis"></div>
-        <div class="ub-card">
-          <h2 class="adm-h2">Гишүүдийн нэвтрэх эрх</h2>
-          <p class="adm-note">Гишүүд <b>/login</b> хуудсаар энэ нэвтрэх нэр, нууц үгээр орно. Нууц үг санамсаргүй үүснэ. Урилгаар бүртгүүлэгчид өөрсдийн урилгын кодоор нэвтэрдэг тул энд ороогүй.</p>
-          <div class="adm-bar">
-            <label class="ub-field"><span>Хайх</span><input type="search" class="ub-names-q adm-q" id="cred-q" placeholder="Нэр, нэвтрэх нэр, хороо"></label>
-            <label class="ub-field"><span>Төрөл</span><select class="dash-select" id="cred-kind"><option value="">Бүгд</option><option value="member">Намын гишүүн</option><option value="registrant">Бүртгүүлэгч</option></select></label>
-            <label class="ub-field"><span>Эрх</span><select class="dash-select" id="cred-has"><option value="">Бүгд</option><option value="yes">Эрхтэй</option><option value="no">Эрхгүй</option></select></label>
-            <button type="button" class="me-ghost adm-refresh" id="cred-show" aria-pressed="false">👁 Нууц үг харуулах</button>
-            <button type="button" class="ub-mdlg-btn is-brand cred-gen" id="cred-gen" disabled>Эрхгүй бүх хүнд үүсгэх</button>
-            <button type="button" class="ub-xl-btn is-big adm-xl" id="cred-xl" disabled>Excel-ээр татах</button>
+          <section class="adm-pane" id="adm-people" aria-label="Урьсан хүмүүс">
+          <div class="adm-kpis" id="adm-kpis"></div>
+          <div class="adm-card adm-card-flush">
+            <div class="adm-ctabs" role="group" aria-label="Харагдац">
+              <button type="button" data-view="list" aria-pressed="true">Бүх бүртгүүлэгч <span class="adm-count" id="adm-c-list">0</span></button>
+              <button type="button" data-view="group" aria-pressed="false">Урьсан хүнээр <span class="adm-count" id="adm-c-group">0</span></button>
+            </div>
+            <div class="adm-filters">
+              <label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="adm-q" placeholder="Нэр, утас, урьсан хүн, код хайх"></label>
+              <label class="adm-sel"><span class="adm-vh">Оршин суугаа газар</span><select class="dash-select" id="adm-place"></select></label>
+              <label class="adm-sel"><span class="adm-vh">Урьсан хүн</span><select class="dash-select" id="adm-kind">
+                <option value="">Бүх урьсан хүн</option><option value="member">Намын гишүүн урьсан</option><option value="reg">Бүртгүүлэгч урьсан</option></select></label>
+              <button type="button" class="adm-clear" id="adm-reset" hidden>Цэвэрлэх</button>
+            </div>
+            <p class="adm-sum" id="adm-sum" role="status">Ачаалж байна…</p>
+            <div class="adm-cbody" id="adm-body"></div>
           </div>
-          <p class="adm-sum" id="cred-sum" role="status">Ачаалж байна…</p>
-          <div id="cred-body"></div>
-        </div>
-      </section>
+        </section>
+          <section class="adm-pane" id="adm-cred" aria-label="Нэвтрэх эрх" hidden>
+          <div class="adm-kpis" id="cred-kpis"></div>
+          <div class="adm-card adm-card-flush">
+            <div class="adm-cardhead"><div><h2 class="adm-h2">Гишүүдийн нэвтрэх эрх</h2>
+              <p class="adm-note">Намын гишүүд <b>/login</b> хуудсаар энэ нэвтрэх нэр, нууц үгээр орно. Нууц үг санамсаргүй үүснэ. Урилгаар бүртгүүлэгчид өөрсдийн урилгын кодоор нэвтэрдэг.</p></div>
+              <div class="adm-cardhead-btns"><button type="button" class="adm-btn" id="cred-xl" disabled>Excel татах</button><button type="button" class="adm-btn is-primary cred-gen" id="cred-gen" disabled>Эрхгүй бүх хүнд үүсгэх</button></div></div>
+            <div class="adm-filters">
+              <label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="cred-q" placeholder="Нэр, нэвтрэх нэр, хороо хайх"></label>
+              <label class="adm-sel"><span class="adm-vh">Төрөл</span><select class="dash-select" id="cred-kind"><option value="">Бүх төрөл</option><option value="member">Намын гишүүн</option><option value="registrant">Бүртгүүлэгч</option></select></label>
+              <label class="adm-sel"><span class="adm-vh">Эрх</span><select class="dash-select" id="cred-has"><option value="">Эрхтэй ба эрхгүй</option><option value="yes">Эрхтэй</option><option value="no">Эрхгүй</option></select></label>
+              <button type="button" class="adm-ghostbtn" id="cred-show" aria-pressed="false">👁 Нууц үг харуулах</button>
+            </div>
+            <p class="adm-sum" id="cred-sum" role="status">Ачаалж байна…</p>
+            <div class="adm-cbody" id="cred-body"></div>
+          </div>
+        </section>
+        </section>
 
-      <section class="adm-pane" id="adm-cfg" role="tabpanel" aria-labelledby="tab-cfg" hidden>
-        <div class="ub-card">
+        <section class="adm-page" data-page="surguuli" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Сургууль, ЕБС</h1><p class="adm-subtitle" id="surguuli-sub">Их, дээд сургууль, ерөнхий боловсролын сургуулийн хамрах хүрээ</p></div><div class="adm-ph-btns"></div></div>
+          <div class="adm-card adm-soon" data-soon="school"></div>
+        </section>
+
+        <section class="adm-page" data-page="dotuur" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Дотуур байр</h1><p class="adm-subtitle" id="dotuur-sub">Оюутны дотуур байрны хамрах хүрээ</p></div><div class="adm-ph-btns"></div></div>
+          <div class="adm-card adm-soon" data-soon="dorm"></div>
+        </section>
+
+        <section class="adm-page" data-page="arga" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Арга хэмжээ</h1><p class="adm-subtitle" id="arga-sub">Ачаалж байна…</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="ev-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button><button type="button" class="adm-btn is-primary" id="ev-add"><span class="adm-ic" data-ic="plus"></span><span>Арга хэмжээ нэмэх</span></button></div></div>
+          <div class="adm-kpis" id="ev-kpis"></div>
+          <div class="adm-card adm-card-flush">
+            <div class="adm-ctabs" role="group" aria-label="Төлөв">
+              <button type="button" data-evtab="" aria-pressed="true">Бүгд <span class="adm-count" id="ev-c-all">0</span></button>
+              <button type="button" data-evtab="done" aria-pressed="false">Зохион байгуулсан <span class="adm-count" id="ev-c-done">0</span></button>
+              <button type="button" data-evtab="plan" aria-pressed="false">Төлөвлөсөн <span class="adm-count" id="ev-c-plan">0</span></button>
+            </div>
+            <div class="adm-filters">
+              <label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="ev-q" placeholder="Арга хэмжээ хайх"></label>
+              <label class="adm-sel"><span class="adm-vh">Байршил</span><select class="dash-select" id="ev-place"></select></label>
+              <label class="adm-sel"><span class="adm-vh">Сар</span><select class="dash-select" id="ev-month"></select></label>
+              <button type="button" class="adm-clear" id="ev-reset" hidden>Цэвэрлэх</button>
+            </div>
+            <div id="ev-body"></div>
+          </div>
+        </section>
+
+        <section class="adm-page" data-page="irts" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Ирц бүртгэл</h1><p class="adm-subtitle" id="irts-sub">Гишүүдийн зургаар баталгаажуулсан ирц — зөвхөн админд харагдана</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="att-xl" disabled><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button></div></div>
+          <section class="adm-pane" id="adm-att" aria-label="Ирц">
+          <div class="adm-kpis" id="att-kpis"></div>
+          <div class="adm-card adm-card-flush">
+            <div class="adm-filters">
+              <label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="att-q" placeholder="Нэр, код, хороо хайх"></label>
+              <label class="adm-sel is-wide"><span class="adm-vh">Арга хэмжээ</span><select class="dash-select" id="att-ev"></select></label>
+              <label class="adm-sel"><span class="adm-vh">Огноо</span><input type="date" class="adm-date-in" id="att-date"></label>
+              <button type="button" class="adm-clear" id="att-reset" hidden>Цэвэрлэх</button>
+              <button type="button" class="adm-ghostbtn" id="att-refresh">↻ Шинэчлэх</button>
+            </div>
+            <p class="adm-sum" id="att-sum" role="status">Ачаалж байна…</p>
+            <div class="adm-cbody"><div class="att-grid" id="att-grid"></div></div>
+          </div>
+        </section>
+        </section>
+
+        <section class="adm-page" data-page="zarlal" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Зар мэдээлэл</h1><p class="adm-subtitle" id="zarlal-sub">Огноотой зарлал «Арга хэмжээ», «Ирц бүртгэл»-д үйл ажиллагаа болж харагдана</p></div><div class="adm-ph-btns"></div></div>
+          <section class="adm-pane" id="adm-ann" aria-label="Зар мэдээлэл">
+          <div class="adm-card" id="adm-ann-box"></div>
+        </section>
+        </section>
+
+        <section class="adm-page" data-page="soshial" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Сошиал хяналт</h1><p class="adm-subtitle" id="soshial-sub">Бүртгүүлэгчдийн Facebook профайл, группын холбоос</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="soc-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button></div></div>
+          <div class="adm-kpis" id="soc-kpis"></div>
+          <div class="adm-card adm-card-flush">
+            <div class="adm-filters"><label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="soc-q" placeholder="Нэр, байршил хайх"></label></div>
+            <div id="soc-body"></div>
+          </div>
+        </section>
+
+        <section class="adm-page" data-page="erembe" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Эрэмбэ</h1><p class="adm-subtitle" id="erembe-sub">Хамгийн олон хүн урьсан гишүүд, бүртгүүлэгчид</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="rk-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button></div></div>
+          <div class="adm-kpis" id="rk-kpis"></div>
+          <div class="adm-card adm-card-flush">
+            <div class="adm-ctabs" role="group" aria-label="Төрөл">
+              <button type="button" data-rktab="" aria-pressed="true">Бүгд <span class="adm-count" id="rk-c-all">0</span></button>
+              <button type="button" data-rktab="member" aria-pressed="false">Намын гишүүд <span class="adm-count" id="rk-c-member">0</span></button>
+              <button type="button" data-rktab="reg" aria-pressed="false">Бүртгүүлэгчид <span class="adm-count" id="rk-c-reg">0</span></button>
+            </div>
+            <div class="adm-filters"><label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="rk-q" placeholder="Нэр, байршил хайх"></label></div>
+            <div id="rk-body"></div>
+          </div>
+        </section>
+
+        <section class="adm-page" data-page="tailan" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Тайлан</h1><p class="adm-subtitle" id="tailan-sub">Бүх бүртгэлийг Excel файлаар татах</p></div><div class="adm-ph-btns"></div></div>
+          <div class="adm-reports" id="rep-grid"></div>
+        </section>
+
+        <section class="adm-page" data-page="tokhirgoo" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Тохиргоо</h1><p class="adm-subtitle" id="tokhirgoo-sub">Гишүүдэд харагдах холбоос, мэдээлэл</p></div><div class="adm-ph-btns"></div></div>
+          <section class="adm-pane" id="adm-cfg" aria-label="Тохиргоо">
+        <div class="adm-card">
           <h2 class="adm-h2">Facebook групп</h2>
           <p class="adm-note">Урилгаар бүртгүүлсэн хүмүүсийн «Миний мэдээлэл» хуудсанд (/me) «Группт нэгдэх» товчтойгоор харагдана. Холбоосыг хоосон болгож хадгалвал хэсэг нуугдана.</p>
           <form class="adm-cfg-form" id="adm-fb-form" novalidate>
             <label class="adm-f"><span>Группын холбоос</span><input type="url" id="adm-fb-url" maxlength="300" placeholder="https://www.facebook.com/groups/…" autocomplete="off" spellcheck="false"></label>
             <label class="adm-f"><span>Тайлбар (заавал биш)</span><input type="text" id="adm-fb-text" maxlength="200" placeholder="Группт нэгдэж, үйл ажиллагааны мэдээллээ цаг алдалгүй аваарай."></label>
-            <div class="adm-cfg-bar"><span class="ann-msg" id="adm-fb-msg" role="status"></span><button type="submit" class="ub-mdlg-btn is-brand" id="adm-fb-save">Хадгалах</button></div>
+            <div class="adm-cfg-bar"><span class="ann-msg" id="adm-fb-msg" role="status"></span><button type="submit" class="adm-btn is-primary" id="adm-fb-save">Хадгалах</button></div>
           </form>
           <p class="adm-sub">Гишүүдэд ингэж харагдана:</p>
           <div class="adm-fb-preview" id="adm-fb-preview"></div>
         </div>
       </section>
+        </section>
+      </main>
     </div>
-  </main>
+  </div>
+  <dialog class="adm-palette" id="adm-palette" aria-label="Хайх">
+    <div class="adm-pal-in"><span class="adm-ic" data-ic="search"></span><input type="search" id="adm-pal-q" placeholder="Хуудас, хүн, арга хэмжээ хайх…" autocomplete="off" aria-controls="adm-pal-list"><kbd>Esc</kbd></div>
+    <div class="adm-pal-list" id="adm-pal-list" role="listbox"></div>
+  </dialog>
 </body>
 </html>
