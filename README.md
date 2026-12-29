@@ -24,7 +24,7 @@ ub-dashboard/
 ├── private/members.enc    # Гишүүдийн нэрс, AES-256-GCM шифртэй (түлхүүр нь зөвхөн Vercel-д)
 ├── public/                # Вэбд гарах бүх файл
 │   ├── index.html
-│   ├── admin.html         # Админ хэсэг (/admin): хар хөх хажуугийн цэс + дээд мөр (хайлт Ctrl K, мэдэгдэл, хэрэглэгч)
+│   ├── admin.html         # Админ хэсэг (/admin): хар саарал хажуугийн цэс, брэндийн улаан өнгө + дээд мөр (хайлт Ctrl K, мэдэгдэл, хэрэглэгч)
 │   │                      #   Хуудас (#hash): samb Хяналтын самбар · salbar Салбарын сүлжээ (21 аймаг) · gishuun Гишүүнчлэл (/erh Нэвтрэх эрх)
 │   │                      #   surguuli, dotuur (удахгүй) · arga Арга хэмжээ · irts[/<id>] Ирц · zarlal[/new|/<id>] Зар мэдээлэл
 │   │                      #   soshial Сошиал хяналт · erembe Эрэмбэ · tailan Тайлан · tokhirgoo Тохиргоо. Хуучин #urisan, #aimag, #erh ажиллана.
