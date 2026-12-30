@@ -47,8 +47,14 @@
     $('iv-dob').max = iso(today);
     form.hidden = false;
 
-    const LABEL = { last: 'овог', first: 'нэр', dob: 'төрсөн он, сар, өдөр', gender: 'хүйс', phone: 'утасны дугаар (8 оронтой)', addr: 'хаяг', consent: 'зөвшөөрөл', fb: 'Facebook хаяг (facebook.com/… хэлбэртэй)' };
-    const FIELD = { last: 'iv-last', first: 'iv-first', dob: 'iv-dob', gender: 'iv-gender', phone: 'iv-phone', consent: 'iv-consent', fb: 'iv-fb' };
+    const LABEL = { last: 'овог', first: 'нэр', dob: 'төрсөн он, сар, өдөр', gender: 'хүйс', phone: 'утасны дугаар (8 оронтой)', addr: 'хаяг', consent: 'зөвшөөрөл', party: 'өөр намд ажилладаг эсэх', partyName: 'ажилладаг намын нэр', fb: 'Facebook хаяг (facebook.com/… хэлбэртэй)' };
+    const FIELD = { last: 'iv-last', first: 'iv-first', dob: 'iv-dob', gender: 'iv-gender', phone: 'iv-phone', consent: 'iv-consent', fb: 'iv-fb', party: 'iv-party', partyName: 'iv-partyname' };
+    const party = () => { const g = form.querySelector('input[name=party]:checked'); return g ? g.value : ''; };
+    form.querySelectorAll('input[name=party]').forEach((r) => r.addEventListener('change', () => {
+      const yes = party() === 'yes';
+      $('iv-partyname-w').hidden = !yes; $('iv-partyname').required = yes;
+      if (yes) $('iv-partyname').focus(); else $('iv-partyname').removeAttribute('aria-invalid');
+    }));
     const gender = () => { const g = form.querySelector('input[name=gender]:checked'); return g ? g.value : ''; };
     const msg = $('iv-msg'), btn = $('iv-btn');
     function mark(fields) {
@@ -71,6 +77,8 @@
       if (atype() === 'city' ? !(dist.value && kh.value) : !(aim.value && soum.value)) bad.push('addr');
       const fbv = $('iv-fb').value.trim();
       if (fbv && !/^(https?:\/\/)?([a-z]+\.)?(facebook\.com|fb\.com|fb\.me)\/\S+/i.test(fbv)) bad.push('fb');
+      if (!party()) bad.push('party');
+      else if (party() === 'yes' && !/\p{L}/u.test($('iv-partyname').value)) bad.push('partyName');
       if (!$('iv-consent').checked) bad.push('consent');
       return bad;
     }
@@ -80,7 +88,7 @@
       if (bad.length) { msg.textContent = `Дараахыг шалгана уу: ${bad.map((f) => LABEL[f]).join(', ')}.`; mark(bad); return; }
       mark([]); msg.textContent = ''; btn.disabled = true; btn.firstChild.textContent = 'Илгээж байна… ';
       const body = {
-        c: code, last: $('iv-last').value.trim(), first: $('iv-first').value.trim(), dob: $('iv-dob').value, gender: gender(), phone: $('iv-phone').value, fb: $('iv-fb').value.trim(), consent: true, website: $('iv-website').value,
+        c: code, last: $('iv-last').value.trim(), first: $('iv-first').value.trim(), dob: $('iv-dob').value, gender: gender(), phone: $('iv-phone').value, fb: $('iv-fb').value.trim(), party: party(), partyName: party() === 'yes' ? $('iv-partyname').value.trim() : '', consent: true, website: $('iv-website').value,
         addr: atype() === 'city' ? { type: 'city', district: dist.value, khoroo: kh.value } : { type: 'aimag', aimag: aim.value, soum: soum.value },
       };
       fetch('/api/register', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

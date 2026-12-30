@@ -1,6 +1,6 @@
 /*
  * POST /api/register — урилгын холбоосоор орсон хүний бүртгэл (НИЙТЭД нээлттэй, урилгын код заавал).
- * Бие: { c, last, first, dob: 'YYYY-MM-DD', gender: 'Эрэгтэй'|'Эмэгтэй', phone, addr: {type:'city', district, khoroo} | {type:'aimag', aimag, soum}, consent: true }
+ * Бие: { c, last, first, dob: 'YYYY-MM-DD', gender: 'Эрэгтэй'|'Эмэгтэй', phone, party: 'yes'|'no', partyName (party='yes' үед), addr: {type:'city', district, khoroo} | {type:'aimag', aimag, soum}, consent: true }
  * Хамгаалалт: хүчинтэй урилгын код, хаяг жагсаалтаас, утас 8 оронтой, нэг утсаар нэг удаа,
  * IP тутамд цагт 10 оролдлого, урилгын код тутамд 200 бүртгэл, далд «website» талбар (бот).
  * Амжилттай бол бүртгүүлэгчид ӨӨРИЙН шинэ урилгын код олгож, гишүүний сешн (ub_member) нээнэ → /me.
@@ -73,6 +73,9 @@ module.exports = async function handler(req, res) {
   const last = clean(b.last), first = clean(b.first), phone = phoneOf(b.phone), addr = addressOf(b.addr);
   const dob = dobOf(b.dob), gender = GENDERS.includes(b.gender) ? b.gender : null;
   const fb = cleanFbProfile(b.fb); // Facebook профайл — заавал биш
+  // Өөр намд ажилладаг эсэх: заавал; «Тийм» бол намын нэр заавал
+  const otherParty = b.party === 'yes' ? true : b.party === 'no' ? false : null;
+  const partyName = otherParty ? clean(b.partyName).slice(0, 80) : '';
   const bad = [];
   if (!NAME_RE.test(last)) bad.push('last');
   if (!NAME_RE.test(first)) bad.push('first');
@@ -81,6 +84,8 @@ module.exports = async function handler(req, res) {
   if (!phone) bad.push('phone');
   if (!addr) bad.push('addr');
   if (fb === null) bad.push('fb');
+  if (otherParty === null) bad.push('party');
+  else if (otherParty && !/\p{L}/u.test(partyName)) bad.push('partyName');
   if (b.consent !== true) bad.push('consent');
   if (bad.length) return send(res, 400, { error: 'invalid', fields: bad });
 
@@ -102,7 +107,7 @@ module.exports = async function handler(req, res) {
       if (okSet === 'OK') own = cand;
     }
     if (!own) { await pipeline([['DEL', phoneKey(phone)]]).catch(() => {}); return send(res, 502, { error: 'store_error' }); }
-    const rec = { t: new Date().toISOString(), invite: fmtInvite(c), own: fmtInvite(own), last, first, dob, gender, phone, addr, fb: fb || null };
+    const rec = { t: new Date().toISOString(), invite: fmtInvite(c), own: fmtInvite(own), last, first, dob, gender, phone, addr, fb: fb || null, otherParty, partyName: otherParty ? partyName : null };
     const sealed = seal(rec);
     try { await pipeline([['SET', KEYS.code + own, sealed], ['RPUSH', KEYS.list, sealed], ['HINCRBY', KEYS.by, c, '1'], ['SET', phoneKey(phone), own]]); }
     catch (e) { await pipeline([['DEL', phoneKey(phone)], ['DEL', KEYS.code + own]]).catch(() => {}); throw e; }

@@ -290,8 +290,9 @@
       const inv = r.inviter ? { kind: 'member', name: r.inviter, place: r.inviterPlace || '' }
         : p ? { kind: 'reg', name: `${p.last} ${p.first}`, place: place(p.addr) } : { kind: '', name: '', place: '' };
       const name = `${r.last} ${r.first}`;
-      return { ...r, name, inv, invCode: norm(r.invite), age: age(r.dob), where: place(r.addr), invited: r.own ? kids.get(norm(r.own)) || 0 : 0,
-        hay: [name, r.phone, inv.name, fmtCode(r.invite), norm(r.invite), r.own, norm(r.own), r.fb || ''].join(' ').toLowerCase() };
+      const partyTxt = r.otherParty === true ? (r.partyName || 'Тийм') : r.otherParty === false ? 'Үгүй' : '';
+      return { ...r, name, partyTxt, inv, invCode: norm(r.invite), age: age(r.dob), where: place(r.addr), invited: r.own ? kids.get(norm(r.own)) || 0 : 0,
+        hay: [name, r.phone, inv.name, fmtCode(r.invite), norm(r.invite), r.own, norm(r.own), r.fb || '', r.partyName || ''].join(' ').toLowerCase() };
     });
   }
 
@@ -332,11 +333,16 @@
     return td;
   }
 
+  function partyCell(r) {
+    if (r.otherParty === true) { const c = el('td', 'adm-party'); c.append(el('span', 'adm-party-y', r.partyName || 'Тийм')); return c; }
+    return el('td', 'adm-muted', r.otherParty === false ? 'Үгүй' : '—');
+  }
+
   function renderList(list) {
     const wrap = el('div', 'ub-tablewrap adm-wrap');
     const t = el('table', 'ub-table adm-table');
     const tr = el('tr');
-    [['№', 'n'], ['Нэр'], ['Утас'], ['Хүйс'], ['Нас', 'n'], ['Оршин суугаа газар'], ['Урьсан хүн'], ['Өөрөө урьсан', 'n'], ['Бүртгүүлсэн']]
+    [['№', 'n'], ['Нэр'], ['Утас'], ['Хүйс'], ['Нас', 'n'], ['Оршин суугаа газар'], ['Өөр нам'], ['Урьсан хүн'], ['Өөрөө урьсан', 'n'], ['Бүртгүүлсэн']]
       .forEach(([h, c]) => { const th = el('th', c || null, h); th.scope = 'col'; tr.append(th); });
     const thead = el('thead'); thead.append(tr);
     const tb = el('tbody');
@@ -346,7 +352,7 @@
       const ph = el('td'); ph.append(tel);
       const nm = el('td', 'adm-name', r.name); const fa = fbLink(r.fb); if (fa) nm.append(fa);
       row.append(el('td', 'n', String(i + 1)), nm, ph, el('td', null, r.gender || '—'), el('td', 'n', r.age == null ? '—' : String(r.age)),
-        el('td', null, r.where || '—'), invCell(r), el('td', r.invited ? 'n adm-has' : 'n', String(r.invited)), el('td', 'adm-date', stamp(r.t)));
+        el('td', null, r.where || '—'), partyCell(r), invCell(r), el('td', r.invited ? 'n adm-has' : 'n', String(r.invited)), el('td', 'adm-date', stamp(r.t)));
       tb.append(row);
     });
     t.append(thead, tb); wrap.append(t);
@@ -409,7 +415,7 @@
         const tel = el('a', null, r.phone); tel.href = `tel:${r.phone}`;
         const nb = el('b', null, r.name); const fa = fbLink(r.fb); if (fa) nb.append(fa);
         li.append(nb, tel, el('time', null, day(r.t)),
-          el('span', 'adm-g-sub', [r.gender, r.age != null ? `${r.age} нас` : null, r.where, r.invited ? `өөрөө ${r.invited} хүн урьсан` : null].filter(Boolean).join(' · ')));
+          el('span', 'adm-g-sub', [r.gender, r.age != null ? `${r.age} нас` : null, r.where, r.otherParty ? `өөр нам: ${r.partyName || 'тийм'}` : null, r.invited ? `өөрөө ${r.invited} хүн урьсан` : null].filter(Boolean).join(' · ')));
         ul.append(li);
       });
       d.append(s, ul);
@@ -434,11 +440,11 @@
     if (!window.UBXlsx) { alert('Excel үүсгэх файл ачаалагдаагүй байна. Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'); return; }
     if (!rows) return;
     const list = (all === true ? rows : filtered()).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
-    const HEAD = ['№', 'Овог', 'Нэр', 'Төрсөн огноо', 'Нас', 'Хүйс', 'Утас', 'Facebook', 'Хот/аймаг', 'Дүүрэг/сум', 'Хороо', 'Бүртгүүлсэн', 'Өөрийн урилгын код', 'Өөрөө урьсан', 'Урьсан хүн', 'Урьсан хүний төрөл', 'Урьсан хүний код', 'Урьсан хүний байршил'];
-    const WIDTH = [5, 16, 16, 13, 6, 10, 12, 36, 14, 16, 12, 17, 18, 12, 26, 14, 16, 26];
+    const HEAD = ['№', 'Овог', 'Нэр', 'Төрсөн огноо', 'Нас', 'Хүйс', 'Утас', 'Facebook', 'Өөр намд ажилладаг', 'Ажилладаг нам', 'Хот/аймаг', 'Дүүрэг/сум', 'Хороо', 'Бүртгүүлсэн', 'Өөрийн урилгын код', 'Өөрөө урьсан', 'Урьсан хүн', 'Урьсан хүний төрөл', 'Урьсан хүний код', 'Урьсан хүний байршил'];
+    const WIDTH = [5, 16, 16, 13, 6, 10, 12, 36, 12, 24, 14, 16, 12, 17, 18, 12, 26, 14, 16, 26];
     const data = list.map((r, i) => {
       const a = r.addr || {};
-      return [i + 1, r.last, r.first, r.dob || '', r.age, r.gender || '', r.phone, r.fb || '',
+      return [i + 1, r.last, r.first, r.dob || '', r.age, r.gender || '', r.phone, r.fb || '', r.otherParty === true ? 'Тийм' : r.otherParty === false ? 'Үгүй' : '', r.partyName || '',
         a.type === 'city' ? a.city || 'Улаанбаатар' : a.aimag ? `${a.aimag} аймаг` : '', a.type === 'city' ? a.district : a.soum ? `${a.soum} сум` : '', a.khoroo || '',
         stamp(r.t), r.own ? fmtCode(r.own) : '', r.invited, r.inv.name, r.inv.kind === 'member' ? 'Намын гишүүн' : r.inv.kind === 'reg' ? 'Бүртгүүлэгч' : '', fmtCode(r.invite), r.inv.place];
     });

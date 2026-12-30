@@ -35,6 +35,7 @@
 .adm-table tbody tr:hover{background:var(--ub-brand-soft,#FDECEC)}
 .adm-table a{color:var(--color-fg);font-variant-numeric:tabular-nums}
 .adm-name{font-weight:700}
+.adm-party-y{display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#9E1A1E;background:color-mix(in oklab,#E3262C 12%,transparent)}
 .adm-date{color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
 .adm-has{color:var(--series-1);font-weight:800}
 .adm-inv{white-space:normal !important;min-width:200px}
