@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#E3262C">
   <link rel="stylesheet" href="/css/tokens.css?v=20261229-5">
-  <link rel="stylesheet" href="/css/me.css?v=20261230-8">
+  <link rel="stylesheet" href="/css/me.css?v=20261230-9">
   <link rel="stylesheet" href="/css/person-form.css?v=20261230-6">
   <link rel="stylesheet" href="/css/tree.css?v=20261120-25">
   <link rel="stylesheet" href="/css/ann.css?v=20261120-13">
@@ -24,7 +24,8 @@
   <script src="/js/qr.js?v=20261230-8" defer></script>
   <script src="/js/pwa.js?v=20261230-8" defer></script>
   <script src="/js/person-form.js?v=20261230-6" defer></script>
-  <script src="/js/me.js?v=20261230-8" defer></script>
+  <script src="/js/me.js?v=20261230-9" defer></script>
+  <script src="/js/me-points.js?v=20261230-9" defer></script>
 </head>
 <body>
   <main class="me">
@@ -43,8 +44,11 @@
       <dl class="me-dl" id="me-dl"></dl>
     </section>
 
+    <section class="me-card mp" id="me-points" hidden aria-label="Миний оноо"></section>
+
     <section class="me-card me-surveys" id="me-surveys" hidden>
       <h2 class="me-h2">Нээлттэй судалгаа</h2>
+      <p class="me-hint" id="me-sv-hint" hidden>Өөрөө бөглөөд, «Холбоос хуулах»-аар бусдад илгээж бөглүүлбэл нэмэлт оноо авна.</p>
       <ul class="me-svlist" id="me-svlist"></ul>
     </section>
 

@@ -63,6 +63,10 @@
     {
       "source": "/api/backup",
       "destination": "/api/admin?fn=backup"
+    },
+    {
+      "source": "/api/points",
+      "destination": "/api/admin?fn=points"
     }
   ],
   "headers": [

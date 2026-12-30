@@ -63,7 +63,7 @@
   /* ---------- Хуудаснууд, шилжилт ---------- */
   const PAGES = {
     samb: 'Хяналтын самбар', hunam: 'Хүн ам, гишүүнчлэл', salbar: 'Салбарын сүлжээ', gishuun: 'Гишүүнчлэл', surguuli: 'Сургууль, ЕБС', dotuur: 'Дотуур байр',
-    arga: 'Арга хэмжээ', irts: 'Ирц бүртгэл', zarlal: 'Зар мэдээлэл', khuanli: 'Хуанли', sudalgaa: 'Судалгаа', soshial: 'Сошиал хяналт', erembe: 'Эрэмбэ', tailan: 'Тайлан', tokhirgoo: 'Тохиргоо',
+    arga: 'Арга хэмжээ', irts: 'Ирц бүртгэл', zarlal: 'Зар мэдээлэл', khuanli: 'Хуанли', sudalgaa: 'Судалгаа', soshial: 'Сошиал хяналт', onoo: 'Оноо', erembe: 'Эрэмбэ', tailan: 'Тайлан', tokhirgoo: 'Тохиргоо',
   };
   const ALIAS = { urisan: 'gishuun', erh: 'gishuun/erh', aimag: 'salbar' };
   let cur = '';
@@ -97,7 +97,8 @@
     if (page === 'khuanli' && window.UBCal) window.UBCal.show(arg);
     if (page === 'sudalgaa' && window.UBSurvey) window.UBSurvey.show(arg);
     if (page === 'soshial') { needCfg(); renderSoc(); }
-    if (page === 'erembe') renderRank();
+    if (page === 'erembe') rerank();
+    if (page === 'onoo' && window.UBPoints) window.UBPoints.show(arg);
     if (page === 'tailan') { needAnn(); needAtt(); renderReports(); if (window.UBReport) window.UBReport.mount(); }
     if (page === 'tokhirgoo') { if (api) api.loadCfg(); loadSec(); }
   }
@@ -197,7 +198,7 @@
   /* ---------- Хайлт (Ctrl K) ---------- */
   const pal = $('adm-palette'), palQ = $('adm-pal-q'), palL = $('adm-pal-list');
   let palItems = [], palIdx = 0;
-  const NAVICON = { samb: 'grid', hunam: 'map', salbar: 'network', gishuun: 'users', surguuli: 'school', dotuur: 'building', arga: 'calendar', irts: 'clipboard', zarlal: 'megaphone', khuanli: 'calcheck', sudalgaa: 'survey', soshial: 'bars', erembe: 'trophy', tailan: 'download', tokhirgoo: 'settings' };
+  const NAVICON = { samb: 'grid', hunam: 'map', salbar: 'network', gishuun: 'users', surguuli: 'school', dotuur: 'building', arga: 'calendar', irts: 'clipboard', zarlal: 'megaphone', khuanli: 'calcheck', sudalgaa: 'survey', soshial: 'bars', onoo: 'star', erembe: 'trophy', tailan: 'download', tokhirgoo: 'settings' };
   function palBuild() {
     const q = palQ.value.trim().toLowerCase();
     const out = [];
@@ -455,35 +456,52 @@
     if (p === 'd7') return new Date(Date.now() - 7 * 86400000).toISOString();
     return null;
   }
-  const rk = { tab: '', q: '', period: 'all' };
+  /* Эрэмбэ хоёр горимтой: «Оноогоор» (/api/points, анхдагч) ба «Урилгаар» (урилгын тоо, D.rows-аас) */
+  const rk = { tab: '', q: '', period: 'all', mode: 'pts' };
+  const RK_MODES = [['pts', 'Оноогоор'], ['inv', 'Урилгаар']];
+  const rkPts = {}; // period → 'loading' | 'err' | хариу
+  const isPts = () => rk.mode === 'pts' && !!window.UBPoints;
+  const PT_GROUPS = [['inv', 'Урилга', ['invite', 'invite2']], ['att', 'Ирц', ['event', 'daily']], ['sh', 'Share', ['share', 'opinion']], ['sv', 'Судалгаа', ['survey', 'surveyRef']], ['ot', 'Бусад', ['profile', 'bonus', 'penalty']]];
+  const grp = (by, keys) => keys.reduce((s, k) => s + ((by || {})[k] || 0), 0);
   const initials = (n) => String(n || '?').trim().split(/\s+/).map((w) => w[0]).filter(Boolean).slice(-2).join('').toUpperCase();
+  const openTree = (x) => { if (window.UBTree) window.UBTree.open({ name: x.name, sub: 'Урилгаар бүртгүүлсэн хүмүүс, тэдний урьсан хүмүүс', children: A().treeOf(x.code) }); };
+  const openMore = (x) => (isPts() ? window.UBPoints.detail(x.code, x.name) : openTree(x));
+  function segCtl(label, opts, val, onPick) {
+    const seg = el('div', 'rk-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', label);
+    opts.forEach(([k, lab]) => { const b = el('button', null, lab); b.type = 'button'; b.setAttribute('aria-pressed', String(val === k)); b.addEventListener('click', () => onPick(k)); seg.append(b); });
+    return seg;
+  }
   function podium(list) {
     const box = $('rk-top'); if (!box) return;
+    const P = isPts(), unit = P ? 'оноо' : 'хүн урьсан', by = P ? 'оноогоор' : 'хүнээр';
     const head = el('div', 'rk-top-h');
     const tx = el('div'); const h = el('h2', 'adm-h2', 'Шилдэг 5'); h.id = 'rk-top-t';
     const per = RK_PERIODS.find((x) => x[0] === rk.period)[1];
-    tx.append(h, el('p', 'adm-note', `${per === 'Бүх хугацаа' ? 'Бүх хугацаанд' : `${per}т`} хамгийн олон хүн урьсан${rk.tab === 'member' ? ' намын гишүүд' : rk.tab === 'reg' ? ' бүртгүүлэгчид' : ''}`));
-    const seg = el('div', 'rk-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Хугацаа');
-    RK_PERIODS.forEach(([k, lab]) => { const b = el('button', null, lab); b.type = 'button'; b.setAttribute('aria-pressed', String(rk.period === k)); b.addEventListener('click', () => { rk.period = k; renderRank(); }); seg.append(b); });
-    head.append(tx, seg);
+    tx.append(h, el('p', 'adm-note', `${per === 'Бүх хугацаа' ? 'Бүх хугацаанд' : `${per}т`} хамгийн ${P ? 'олон оноо цуглуулсан' : 'олон хүн урьсан'}${rk.tab === 'member' ? ' намын гишүүд' : rk.tab === 'reg' ? ' бүртгүүлэгчид' : ''}`));
+    const ctl = el('div', 'rk-ctl');
+    if (window.UBPoints) ctl.append(segCtl('Юугаар эрэмбэлэх', RK_MODES, rk.mode, (k) => { rk.mode = k; renderRank(); }));
+    ctl.append(segCtl('Хугацаа', RK_PERIODS, rk.period, (k) => { rk.period = k; renderRank(); }));
+    head.append(tx, ctl);
+    if (list === null) { box.replaceChildren(head, el('p', 'adm-empty', 'Ачаалж байна…')); return; }
     const top = list.slice(0, 5), lead = top[0] ? top[0].direct : 0;
     const MEDAL = { 1: 'Алт', 2: 'Мөнгө', 3: 'Хүрэл' };
     const card = (x, place) => {
       const c = el('article', `rk-p is-${place}${x ? '' : ' is-empty'}`);
-      c.setAttribute('aria-label', x ? `${x.rank}-р байр: ${x.name}, ${x.direct} хүн урьсан` : `${place}-р байр сул`);
+      c.setAttribute('aria-label', x ? `${x.rank}-р байр: ${x.name}, ${int(x.direct)} ${unit}` : `${place}-р байр сул`);
       const medal = el('div', 'rk-medal'); medal.append(el('span', null, String(x ? x.rank : place)));
       if (place === 1) { const cr = icon('crown', 'rk-crown'); medal.append(cr); }
-      if (!x) { c.append(medal, el('p', 'rk-empty', 'Сул байр'), el('small', 'adm-muted', 'Урилгаар нэг хүн бүртгүүлэхэд энд гарна')); return c; }
+      if (!x) { c.append(medal, el('p', 'rk-empty', 'Сул байр'), el('small', 'adm-muted', P ? 'Оноо цуглуулахад энд гарна' : 'Урилгаар нэг хүн бүртгүүлэхэд энд гарна')); return c; }
       const av = el('div', 'rk-av', initials(x.name));
       const nm = el('h3', 'rk-name', x.name);
       const meta = el('p', 'rk-meta'); meta.append(kindBadge(x.kind)); if (x.place) meta.append(el('span', null, x.place));
-      const num = el('div', 'rk-num'); num.append(el('b', null, int(x.direct)), el('span', null, 'хүн урьсан'));
+      const num = el('div', 'rk-num'); num.append(el('b', null, int(x.direct)), el('span', null, unit));
       const bar = el('div', 'rk-bar'); const f = el('i'); f.style.width = `${lead ? Math.max(6, (x.direct / lead) * 100) : 0}%`; bar.append(f);
-      const sub = el('p', 'rk-sub', x.rank === 1 ? (!top[1] ? 'Тэргүүлж байна' : top[1].rank === 1 ? 'Тэнцүү тэргүүлж байна' : top[1].direct === x.direct ? 'Бүх үеийн тоогоор тэргүүлж байна' : `2-р байрнаас ${int(x.direct - top[1].direct)} хүнээр илүү`) : x.direct === lead ? 'Тэргүүлэгчтэй тэнцүү' : `1-р байрнаас ${int(lead - x.direct)} хүнээр дутуу`);
+      const sub = el('p', 'rk-sub', x.rank === 1 ? (!top[1] ? 'Тэргүүлж байна' : top[1].rank === 1 ? 'Тэнцүү тэргүүлж байна' : top[1].direct === x.direct ? 'Бүх үеийн тоогоор тэргүүлж байна' : `2-р байрнаас ${int(x.direct - top[1].direct)} ${by} илүү`) : x.direct === lead ? 'Тэргүүлэгчтэй тэнцүү' : `1-р байрнаас ${int(lead - x.direct)} ${by} дутуу`);
       const foot = el('div', 'rk-foot');
-      foot.append(el('span', null, `Бүх үеэр ${int(x.total)}`), el('span', null, `Сүүлд ${rel(x.last)}`));
-      const tb = el('button', 'rk-tree'); tb.type = 'button'; tb.append(document.createTextNode('Мод харах'), icon('right'));
-      tb.addEventListener('click', () => { if (window.UBTree) window.UBTree.open({ name: x.name, sub: 'Урилгаар бүртгүүлсэн хүмүүс, тэдний урьсан хүмүүс', children: A().treeOf(x.code) }); });
+      if (P) PT_GROUPS.map(([, lab, keys]) => [lab, grp(x.by, keys)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(([lab, v]) => foot.append(el('span', null, `${lab} ${int(v)}`)));
+      else foot.append(el('span', null, `Бүх үеэр ${int(x.total)}`), el('span', null, `Сүүлд ${rel(x.last)}`));
+      const tb = el('button', 'rk-tree'); tb.type = 'button'; tb.append(document.createTextNode(P ? 'Дэлгэрэнгүй' : 'Мод харах'), icon('right'));
+      tb.addEventListener('click', () => openMore(x));
       if (MEDAL[x.rank]) c.dataset.medal = MEDAL[x.rank];
       c.append(medal, av, nm, meta, num, bar, sub, foot, tb);
       return c;
@@ -493,46 +511,85 @@
     [1, 2, 3, 4, 5].forEach((pl) => grid.append(card(top[pl - 1], pl)));
     box.replaceChildren(head, grid);
   }
+  /* Онооны жагсаалтыг эрэмбийн мөрийн хэлбэрт: direct = (хугацааны) оноо, total = бүх үеийн оноо */
+  function ptsRows() {
+    const key = rk.period, v = rkPts[key];
+    if (v === undefined) {
+      rkPts[key] = 'loading';
+      window.UBPoints.people(rkSince(rk.period)).then((d) => { rkPts[key] = d; renderRank(); }).catch(() => { rkPts[key] = 'err'; renderRank(); });
+      return 'loading';
+    }
+    if (v === 'loading' || v === 'err') return v;
+    return v.people.map((x) => ({ code: x.code, name: x.name, kind: x.kind === 'registrant' ? 'reg' : x.kind, place: x.place, direct: x.pts, total: x.all, last: x.last, by: x.by, n: x.n, level: x.level }));
+  }
   function renderRank() {
     if (cur !== 'erembe') return;
     const body = $('rk-body');
-    if (!D.rows) { loading(body); return; }
-    const since = rkSince(rk.period);
-    const all = withRanks(ranking(since));
+    const P = isPts();
+    $('erembe-sub').textContent = P ? 'Хамгийн олон оноо цуглуулсан гишүүд, бүртгүүлэгчид' : 'Хамгийн олон хүн урьсан гишүүд, бүртгүүлэгчид';
+    let raw;
+    if (P) {
+      raw = ptsRows();
+      if (raw === 'loading') { loading(body); podium(null); return; }
+      if (raw === 'err') { podium([]); body.replaceChildren(el('p', 'adm-empty adm-pad', 'Онооны мэдээллийг ачаалж чадсангүй. «Урилгаар» горимоор харж болно.')); return; }
+    } else {
+      if (!D.rows) { loading(body); return; }
+      raw = ranking(rkSince(rk.period));
+    }
+    const all = withRanks(raw);
     $('rk-c-all').textContent = int(all.length); $('rk-c-member').textContent = int(all.filter((x) => x.kind === 'member').length); $('rk-c-reg').textContent = int(all.filter((x) => x.kind === 'reg').length);
     const per = RK_PERIODS.find((x) => x[0] === rk.period)[1];
-    const newIn = all.reduce((s, x) => s + x.direct, 0);
+    const sum = all.reduce((s, x) => s + x.direct, 0);
     const scoped = withRanks(all.filter((x) => !rk.tab || x.kind === rk.tab));
     const top = scoped[0];
-    UI.kpis($('rk-kpis'), [
+    UI.kpis($('rk-kpis'), P ? [
+      { icon: 'trophy', label: 'Тэргүүлэгч', value: top ? top.direct : 0, unit: 'оноо', sub: top ? top.name : '—', brand: true },
+      { icon: 'users', label: 'Оноотой хүн', value: all.length, sub: rk.period === 'all' ? 'дор хаяж 1 оноо авсан' : `${per.toLowerCase()} оноо авсан` },
+      { icon: 'sparkle', label: 'Нийт оноо', value: sum, sub: rk.period === 'all' ? 'бүх хугацаанд' : per.toLowerCase() },
+      { icon: 'bars', label: 'Дундаж', value: all.length ? Math.round(sum / all.length) : 0, unit: 'оноо', sub: 'нэг хүнд ногдох' }] : [
       { icon: 'trophy', label: 'Тэргүүлэгч', value: top ? top.direct : 0, unit: 'хүн', sub: top ? top.name : '—', brand: true },
       { icon: 'userplus', label: 'Урьсан хүн', value: all.length, sub: rk.period === 'all' ? 'дор хаяж 1 хүн урьсан' : `${per.toLowerCase()} урьсан` },
-      { icon: 'bars', label: 'Дундаж', value: all.length ? (newIn / all.length).toFixed(1) : '0', unit: 'хүн', sub: 'нэг урьсан хүнд ногдох' },
+      { icon: 'bars', label: 'Дундаж', value: all.length ? (sum / all.length).toFixed(1) : '0', unit: 'хүн', sub: 'нэг урьсан хүнд ногдох' },
       { icon: 'tree', label: '5+ хүн урьсан', value: all.filter((x) => x.direct >= 5).length, sub: 'идэвхтэй урьсан хүн' }]);
     podium(scoped);
     const q = rk.q.trim().toLowerCase();
     const list = scoped.filter((x) => !q || `${x.name} ${x.place || ''}`.toLowerCase().includes(q));
-    if (!list.length) { body.replaceChildren(el('p', 'adm-empty adm-pad', scoped.length ? 'Шүүлтэд тохирох хүн алга.' : rk.period === 'all' ? 'Одоогоор урилга алга.' : `${per}т урилга алга. Хугацаагаа өргөтгөөд үзнэ үү.`)); return; }
+    if (!list.length) { body.replaceChildren(el('p', 'adm-empty adm-pad', scoped.length ? 'Шүүлтэд тохирох хүн алга.' : rk.period === 'all' ? (P ? 'Одоогоор оноо алга.' : 'Одоогоор урилга алга.') : `${per}т ${P ? 'оноо' : 'урилга'} алга. Хугацаагаа өргөтгөөд үзнэ үү.`)); return; }
     const max = Math.max(1, ...list.map((x) => x.direct));
+    const LV = (window.UBPoints && rkPts.all && rkPts.all.levelNames) || (rkPts[rk.period] && rkPts[rk.period].levelNames) || [];
     const trs = list.slice(0, 300).map((x) => {
       const tr = el('tr');
       if (x.rank <= 5) tr.className = 'rk-row-top';
       const who = el('div', 'adm-evcell'); who.append(el('span', `adm-rank is-${Math.min(x.rank, 4)}`, String(x.rank)), two(x.name, x.place || ''));
-      const n = el('div', 'adm-attn'); n.append(el('b', null, int(x.direct))); const bar = el('span', 'adm-bar'); const f = el('i'); f.style.width = `${(x.direct / max) * 100}%`; bar.append(f); n.append(bar);
-      const tb = el('button', 'adm-rowbtn'); tb.type = 'button'; tb.append(document.createTextNode('Мод'), icon('right'));
-      tb.addEventListener('click', () => { if (window.UBTree) window.UBTree.open({ name: x.name, sub: 'Урилгаар бүртгүүлсэн хүмүүс, тэдний урьсан хүмүүс', children: A().treeOf(x.code) }); });
-      tr.append(td('', who), td('', kindBadge(x.kind)), td('n', n), td('n adm-strong', int(x.total)), td('adm-muted adm-nowrap', rel(x.last)), td('r', tb));
+      const n = el('div', 'adm-attn'); n.append(el('b', null, int(x.direct))); const bar = el('span', 'adm-bar'); const f = el('i'); f.style.width = `${(Math.max(0, x.direct) / max) * 100}%`; bar.append(f); n.append(bar);
+      const tb = el('button', 'adm-rowbtn'); tb.type = 'button'; tb.append(document.createTextNode(P ? 'Дэлгэрэнгүй' : 'Мод'), icon('right'));
+      tb.addEventListener('click', () => openMore(x));
+      if (P) {
+        tr.append(td('', who), td('', kindBadge(x.kind)), td('n', n), ...PT_GROUPS.slice(0, 4).map(([, , keys]) => { const v = grp(x.by, keys); return td(`n${v ? '' : ' adm-muted'}`, v ? int(v) : '—'); }),
+          td('', LV[x.level] ? UI.pill(LV[x.level], x.level >= 3 ? 'amber' : x.level >= 1 ? 'green' : 'gray') : ''), td('r', tb));
+      } else tr.append(td('', who), td('', kindBadge(x.kind)), td('n', n), td('n adm-strong', int(x.total)), td('adm-muted adm-nowrap', rel(x.last)), td('r', tb));
       return tr;
     });
-    body.replaceChildren(table([['Урьсан хүн'], ['Төрөл'], [rk.period === 'all' ? 'Шууд урьсан' : `Урьсан (${per.toLowerCase()})`, 'n'], ['Бүх үеэр', 'n'], ['Сүүлд урьсан'], ['', 'r']], trs, 'is-rank'));
+    body.replaceChildren(P
+      ? table([['Хүн'], ['Төрөл'], [rk.period === 'all' ? 'Оноо' : `Оноо (${per.toLowerCase()})`, 'n'], ['Урилга', 'n'], ['Ирц', 'n'], ['Share', 'n'], ['Судалгаа', 'n'], ['Түвшин'], ['', 'r']], trs, 'is-rank')
+      : table([['Урьсан хүн'], ['Төрөл'], [rk.period === 'all' ? 'Шууд урьсан' : `Урьсан (${per.toLowerCase()})`, 'n'], ['Бүх үеэр', 'n'], ['Сүүлд урьсан'], ['', 'r']], trs, 'is-rank'));
   }
   document.querySelectorAll('[data-rktab]').forEach((b) => b.addEventListener('click', () => {
     rk.tab = b.dataset.rktab; document.querySelectorAll('[data-rktab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); renderRank();
   }));
   $('rk-q').addEventListener('input', (e) => { rk.q = e.target.value; renderRank(); });
-  function exportRank() {
-    if (!D.rows) return;
+  const rerank = () => { Object.keys(rkPts).forEach((k) => delete rkPts[k]); renderRank(); };
+  async function exportRank() {
     const per = RK_PERIODS.find((x) => x[0] === rk.period)[1];
+    if (isPts()) {
+      let d; try { d = await window.UBPoints.people(rkSince(rk.period)); } catch (e) { return; }
+      const cats = d.cats.map((c) => c[0]);
+      const rows = withRanks(d.people.map((x) => ({ ...x, direct: x.pts, total: x.all })));
+      xl(`onoo_${rk.period}_${today()}.xlsx`, `Оноо — ${per}`, ['Байр', 'Нэр', 'Төрөл', 'Байршил', 'Урилгын код', rk.period === 'all' ? 'Оноо' : `Оноо (${per})`, ...d.cats.map((c) => c[1]), 'Бүх үеийн оноо', 'Түвшин'],
+        rows.map((x) => [x.rank, x.name, x.kind === 'member' ? 'Намын гишүүн' : 'Бүртгүүлэгч', x.place || '', x.code, x.pts, ...cats.map((k) => x.by[k] || 0), x.all, d.levelNames[x.level] || '']), [5, 28, 14, 28, 14, 10, ...cats.map(() => 11), 12, 12]);
+      return;
+    }
+    if (!D.rows) return;
     xl(`erembe_${rk.period}_${today()}.xlsx`, `Эрэмбэ — ${per}`, ['Байр', 'Урьсан хүн', 'Төрөл', 'Байршил', 'Урилгын код', rk.period === 'all' ? 'Шууд урьсан' : `Урьсан (${per})`, 'Бүх үеэр', 'Сүүлд урьсан'],
       withRanks(ranking(rkSince(rk.period))).map((x) => [x.rank, x.name, x.kind === 'member' ? 'Намын гишүүн' : x.kind === 'reg' ? 'Бүртгүүлэгч' : '', x.place || '', A().fmtCode(x.code), x.direct, x.total, A().stamp(x.last)]), [5, 28, 14, 28, 14, 12, 10, 17]);
   }
@@ -684,7 +741,7 @@
   }
 
   waiters.push(badges, paintBell, () => { if (cur === 'khuanli' && window.UBCal) window.UBCal.show(''); if (cur === 'samb') renderHome(); else if (cur === 'arga') renderEvents(); else if (cur === 'erembe') renderRank(); else if (cur === 'soshial') renderSoc(); else if (cur === 'tailan') renderReports(); });
-  window.UBAdminShell = { events, needAnn: () => needAnn(), needAtt: () => needAtt(), data: () => D, STATUS };
+  window.UBAdminShell = { events, needAnn: () => needAnn(), needAtt: () => needAtt(), data: () => D, STATUS, rerank: () => { if (window.UBPoints) window.UBPoints.refresh(); rerank(); } };
   route();
   needAnn(); // мэдэгдэл, цэсний тоонд
   if (window.UBCal) window.UBCal.load(); // хуанлийн сануулга (хонх, цэсний тоо)

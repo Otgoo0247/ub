@@ -15,7 +15,7 @@
   const S = { role: null, me: null, mounted: false };
   const NAV = {
     events: new Set(['samb', 'arga', 'irts', 'zarlal', 'khuanli', 'sudalgaa', 'tailan', 'tokhirgoo']),
-    region: new Set(['samb', 'salbar', 'gishuun', 'arga', 'irts', 'zarlal', 'khuanli', 'sudalgaa', 'soshial', 'erembe', 'tailan', 'tokhirgoo']),
+    region: new Set(['samb', 'salbar', 'gishuun', 'arga', 'irts', 'zarlal', 'khuanli', 'sudalgaa', 'soshial', 'onoo', 'erembe', 'tailan', 'tokhirgoo']),
   };
   const UB = 'R07';
   const can = (write) => S.role === 'owner' || S.role === 'admin' || (!write && !!S.role);

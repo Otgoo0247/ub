@@ -3,7 +3,8 @@
  *  Бөглөгч:
  *   GET  ?id=<id>                 → { survey (асуултууд), done } — нээлттэй судалгаа. audience='members' бол нэвтэрсэн гишүүн шаардана.
  *   GET  ?list=1                  → нэвтэрсэн гишүүнд нээлттэй «гишүүдийн» судалгаанууд ({ items:[{id,title,desc,done}] })
- *   POST {action:'respond', id, answers:{<qid>: string | string[] | number}}
+ *   POST {action:'respond', id, answers:{<qid>: string | string[] | number}, ref?:<урилгын код>}
+ *        ref — судалгааг хуваалцсан хүний код: түүнд «бөглүүлсэн» оноо (api/_lib/points.js) өгнө. Өөрийгөө ref болговол тооцохгүй.
  *        Гишүүдийн судалгаа: нэг хүн нэг удаа. anon=true бол хэн бөглөснийг ХАДГАЛАХГҮЙ (давхардлыг зөвхөн HMAC-аар шалгана).
  *        Нээлттэй (холбоостой хэн ч): IP тутамд цагт 20, нэг хөтчөөс нэг удаа (күүки).
  *  Админ:
@@ -21,7 +22,8 @@ const { regionIndex, regionOfCode } = require('./_lib/scope');
 const G = require('./_lib/guard');
 const { storeConfigured, pipeline, seal, open } = require('./_lib/store');
 const { findByCode, fullName } = require('./_lib/people');
-const { shortName } = require('./_lib/members');
+const { shortName, normalizeInvite, INVITE_RE } = require('./_lib/members');
+const P = require('./_lib/points');
 
 const KEY = 'ubsurv:v1', RK = (id) => `ubsurv:v1:r:${id}`, DK = (id) => `ubsurv:v1:d:${id}`;
 const MAX_SURVEYS = 200, MAX_Q = 40, MAX_OPT = 15, MAX_RESP = 20000;
@@ -29,7 +31,7 @@ const TYPES = ['single', 'multi', 'scale', 'text'];
 const clean = (v, n) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, n);
 const okId = (v) => (/^[a-f0-9]{16}$/.test(String(v || '')) ? String(v) : '');
 const okQid = (v) => (/^[a-z0-9]{1,12}$/.test(String(v || '')) ? String(v) : '');
-const dedupeKey = (code) => crypto.createHmac('sha256', String(process.env.MEMBERS_KEY || '')).update(`ubsurv|${code}`).digest('base64url').slice(0, 32);
+const dedupeKey = P.dedupeKey; // онооны тооцоо ч энэ түлхүүрээр оролцсон эсэхийг харна
 
 function parseSurvey(b) {
   const s = { title: clean(b.title, 160), desc: clean(b.desc, 2000), audience: b.audience === 'public' ? 'public' : 'members', anon: !!b.anon };
@@ -89,10 +91,11 @@ module.exports = async function handler(req, res) {
       if (url.searchParams.get('list') === '1') {
         const m = await G.memberUser(req);
         if (!m) return send(res, 401, { error: 'login_required' });
-        const open1 = (await allSurveys()).filter((s) => s.status === 'open' && s.audience === 'members');
+        // Гишүүдийн болон нээлттэй (холбоостой) судалгаа — нээлттэйг хуваалцаж «бөглүүлсэн» оноо авна
+        const open1 = (await allSurveys()).filter((s) => s.status === 'open');
         const dk = dedupeKey(m.code);
         const done = open1.length ? await pipeline(open1.map((s) => ['HGET', DK(s.id), dk])) : [];
-        return send(res, 200, { items: open1.map((s, i) => ({ id: s.id, title: s.title, desc: s.desc, n: s.questions.length, done: !!done[i] })) });
+        return send(res, 200, { items: open1.map((s, i) => ({ id: s.id, title: s.title, desc: s.desc, n: s.questions.length, done: !!done[i], pub: s.audience === 'public' })), code: m.code });
       }
       if (!id) {
         if (!admin) return G.deny(req, res);
@@ -135,19 +138,29 @@ module.exports = async function handler(req, res) {
       const [n] = await pipeline([['LLEN', RK(id)]]);
       if (Number(n) >= MAX_RESP) return send(res, 409, { error: 'full' });
       const rec = { t: new Date().toISOString(), a };
+      const m = await G.memberUser(req);
       if (sv.audience === 'members') {
-        const m = await G.memberUser(req);
         if (!m) return send(res, 401, { error: 'login_required' });
-        const [ok] = await pipeline([['HSETNX', DK(id), dedupeKey(m.code), '1']]);
+        const [ok] = await pipeline([['HSETNX', DK(id), dedupeKey(m.code), rec.t]]);
         if (Number(ok) !== 1) return send(res, 409, { error: 'already' });
         if (!sv.anon) { const p = await findByCode(m.code).catch(() => null); rec.who = { code: m.code, name: p ? shortName(fullName(p)) : '', kind: m.kind }; }
       } else {
         if ((req.headers.cookie || '').includes(`ub_sv_${id}=1`)) return send(res, 409, { error: 'already' });
         if (await G.limit(`sv:${id}:${G.ipOf(req)}`, 20, 3600)) return send(res, 429, { error: 'rate_limited' });
         const secure = (req.headers['x-forwarded-proto'] || '').includes('https') ? '; Secure' : '';
+        // Нэвтэрсэн гишүүн/бүртгүүлэгч нээлттэй судалгаа бөглөвөл оноонд тооцохын тулд оролцсоныг тэмдэглэнэ
+        if (m) { const [ok] = await pipeline([['HSETNX', DK(id), dedupeKey(m.code), rec.t]]); if (Number(ok) !== 1) return send(res, 409, { error: 'already' }); }
         res.setHeader('Set-Cookie', `ub_sv_${id}=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=${180 * 86400}${secure}`);
       }
-      await pipeline([['RPUSH', RK(id), seal(rec)]]);
+      const cmds = [['RPUSH', RK(id), seal(rec)]];
+      // Бөглүүлсэн хүний оноо: ref нь бүртгэлтэй хүний код, бөглөгч өөрөө биш
+      const ref = normalizeInvite(b.ref || '');
+      if (ref && INVITE_RE.test(ref) && (!m || m.code !== ref)) {
+        const p = await findByCode(ref).catch(() => null);
+        if (p) { cmds.push(['RPUSH', P.K.ref, seal({ sid: id, ref, t: rec.t, who: m ? dedupeKey(m.code) : null })]); P.invalidate(); }
+      }
+      if (m) P.invalidate();
+      await pipeline(cmds);
       return send(res, 200, { ok: true });
     }
 

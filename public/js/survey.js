@@ -6,7 +6,11 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  const id = new URLSearchParams(location.search).get('id') || '';
+  const qs = new URLSearchParams(location.search);
+  const id = qs.get('id') || '';
+  // Хуваалцсан хүний код (?ref=…) — тэр хүнд «бөглүүлсэн» оноо очно. Нэвтрэх хуудсаар дамжихад алдагдахгүйн тулд түр хадгална.
+  let ref = (qs.get('ref') || '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 12);
+  try { if (ref) sessionStorage.setItem(`ub.svref.${id}`, ref); else ref = sessionStorage.getItem(`ub.svref.${id}`) || ''; } catch (e) { /* хувийн горим */ }
   const SCALE = ['Огт санал нийлэхгүй', 'Санал нийлэхгүй', 'Дунд зэрэг', 'Санал нийлнэ', 'Бүрэн санал нийлнэ'];
   let sv = null;
 
@@ -79,7 +83,7 @@
     if (!Object.keys(answers).length) { $('sv-msg').textContent = 'Дор хаяж нэг асуултад хариулна уу.'; return; }
     const btn = $('sv-send'); btn.disabled = true; $('sv-msg').textContent = '';
     try {
-      const r = await fetch('/api/survey', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'respond', id, answers }) });
+      const r = await fetch('/api/survey', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'respond', id, answers, ref: ref || undefined }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok) { state('Баярлалаа!', 'Таны хариулт амжилттай илгээгдлээ.'); window.scrollTo(0, 0); return; }
       $('sv-msg').textContent = d.error === 'already' ? 'Та энэ судалгааг өмнө нь бөглөсөн байна.' : d.error === 'closed' ? 'Судалгаа хаагдсан байна.' : d.error === 'login_required' ? 'Нэвтрэх хугацаа дууссан. Дахин нэвтэрнэ үү.' : d.error === 'rate_limited' ? 'Хэт олон илгээлт хийгдлээ. Түр хүлээгээд дахин оролдоно уу.' : 'Илгээж чадсангүй. Дахин оролдоно уу.';

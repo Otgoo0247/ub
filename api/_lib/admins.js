@@ -67,7 +67,7 @@ const publicRec = (r) => ({ u: r.u, name: r.name || '', role: r.role, roleName: 
 
 /* ---------- Эрхийн бодлого: хүсэлтийн зам + арга → зөвшөөрөх эсэх ---------- */
 const AREA = {
-  registrations: 'people', members: 'people', credentials: 'people', leaders: 'people',
+  registrations: 'people', members: 'people', credentials: 'people', leaders: 'people', points: 'people',
   announcements: 'events', attendance: 'events', tasks: 'events', survey: 'events',
   settings: 'settings', admins: 'admins', backup: 'backup', auth: 'auth',
 };

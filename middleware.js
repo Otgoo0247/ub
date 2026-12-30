@@ -20,7 +20,7 @@ const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/adm
   /^\/survey\/?$/, /^\/survey\.html$/, /^\/api\/survey\/?$/, /^\/js\/survey\.js$/, /^\/css\/survey\.css$/,
   /^\/api\/register\/?$/, /^\/js\/invite-address\.json$/,
   // Гишүүний өөрийн хуудас — /api/me өөрөө ub_member күүкиг шалгана; HTML/JS-д өгөгдөл байхгүй
-  /^\/me\/?$/, /^\/me\.html$/, /^\/js\/me\.js$/, /^\/css\/me\.css$/, /^\/api\/me\/?$/,
+  /^\/me\/?$/, /^\/me\.html$/, /^\/js\/me(-points)?\.js$/, /^\/css\/me\.css$/, /^\/api\/me\/?$/,
   // Урьсан хүний мэдээлэл засах цонх (/me ба админ хуваалцана; өгөгдөлгүй)
   /^\/js\/person-form\.js$/, /^\/css\/person-form\.css$/,
   // PWA (service worker, сүлжээгүй хуудас) ба урилгын QR — өгөгдөлгүй статик файлууд
@@ -29,7 +29,7 @@ const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/adm
   // Үйл ажиллагааны зарлал: GET — админ эсвэл гишүүний сешн, POST — зөвхөн админ (функц өөрөө шалгана)
   /^\/api\/announcements\/?$/, /^\/js\/ann\.js$/, /^\/css\/ann\.css$/,
   /^\/js\/tree\.js$/, /^\/js\/d3\.min\.js$/, /^\/css\/tree\.css$/];
-const ADMIN_ONLY = [/^\/admin\/?$/, /^\/admin\.html$/, /^\/api\/settings\/?$/, /^\/api\/credentials\/?$/, /^\/api\/leaders\/?$/, /^\/api\/members\/?$/, /^\/api\/registrations\/?$/, /^\/api\/tasks\/?$/, /^\/api\/admins\/?$/, /^\/api\/backup\/?$/, /^\/api\/admin\/?$/];
+const ADMIN_ONLY = [/^\/admin\/?$/, /^\/admin\.html$/, /^\/api\/settings\/?$/, /^\/api\/credentials\/?$/, /^\/api\/leaders\/?$/, /^\/api\/members\/?$/, /^\/api\/registrations\/?$/, /^\/api\/tasks\/?$/, /^\/api\/admins\/?$/, /^\/api\/backup\/?$/, /^\/api\/points\/?$/, /^\/api\/admin\/?$/];
 const MCOOKIE = 'ub_member';
 // Намын гишүүнд ч хаалттай өгөгдөл (зөвхөн админ): гишүүдийн бүтцийн задаргаа, сар бүрийн шинэ гишүүд
 const MEMBER_DENY = [/^\/data\/members_(scope|monthly)\.csv$/];

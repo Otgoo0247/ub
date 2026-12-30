@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/irts.css?v=20261120-25">
   <link rel="stylesheet" href="css/aimag.css?v=20261230-7">
   <link rel="stylesheet" href="css/admin.css?v=20261230-3">
-  <link rel="stylesheet" href="css/admin-app.css?v=20261230-7">
+  <link rel="stylesheet" href="css/admin-app.css?v=20261230-9">
   <link rel="stylesheet" href="css/person-form.css?v=20261230-6">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
   <script src="js/dash-runtime.js?v=20261230-8" defer></script>
@@ -39,18 +39,19 @@
   <script src="js/topojson-client.min.js?v=3.1.0" defer></script>
   <script src="js/aimag-view.js?v=20261230-7" defer></script>
   <script src="js/admin-aimag.js?v=20261217-3" defer></script>
-  <script src="js/adm-ui.js?v=20261230-7" defer></script>
+  <script src="js/adm-ui.js?v=20261230-9" defer></script>
   <script src="js/admin.js?v=20261230-6" defer></script>
   <script src="js/admin-cal.js?v=20261230-1" defer></script>
   <script src="js/admin-survey.js?v=20261230-2" defer></script>
   <script src="js/person-form.js?v=20261230-8" defer></script>
   <script src="js/vendor/qrcode.js?v=1.4.4" defer></script>
   <script src="js/qr.js?v=20261230-8" defer></script>
-  <script src="js/admin-pro.js?v=20261230-8" defer></script>
+  <script src="js/admin-pro.js?v=20261230-9" defer></script>
   <script src="js/admin-members.js?v=20261230-6" defer></script>
   <script src="js/report-ooxml.js?v=20261230-5" defer></script>
   <script src="js/admin-report.js?v=20261230-5" defer></script>
-  <script src="js/admin-shell.js?v=20261230-7" defer></script>
+  <script src="js/admin-points.js?v=20261230-9" defer></script>
+  <script src="js/admin-shell.js?v=20261230-9" defer></script>
   <script src="js/pwa.js?v=20261230-8" defer></script>
 </head>
 <body data-require="admin" class="adm-body">
@@ -76,6 +77,7 @@
         <a class="adm-nav-a" href="#sudalgaa" data-nav="sudalgaa"><span class="adm-ic" data-ic="survey"></span><span class="adm-nav-t">Судалгаа</span><span class="adm-nbadge" data-badge="sudalgaa" hidden></span></a>
         <p class="adm-nav-h">Хяналт</p>
         <a class="adm-nav-a" href="#soshial" data-nav="soshial"><span class="adm-ic" data-ic="bars"></span><span class="adm-nav-t">Сошиал хяналт</span></a>
+        <a class="adm-nav-a" href="#onoo" data-nav="onoo"><span class="adm-ic" data-ic="star"></span><span class="adm-nav-t">Оноо</span><span class="adm-nbadge is-alert" data-badge="onoo" hidden></span></a>
         <a class="adm-nav-a" href="#erembe" data-nav="erembe"><span class="adm-ic" data-ic="trophy"></span><span class="adm-nav-t">Эрэмбэ</span></a>
         <a class="adm-nav-a" href="#tailan" data-nav="tailan"><span class="adm-ic" data-ic="download"></span><span class="adm-nav-t">Тайлан</span></a>
       </nav>
@@ -508,6 +510,19 @@
           <div class="adm-card adm-card-flush">
             <div class="adm-filters"><label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="soc-q" placeholder="Нэр, байршил хайх"></label></div>
             <div id="soc-body"></div>
+          </div>
+        </section>
+
+        <section class="adm-page" data-page="onoo" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Оноо</h1><p class="adm-subtitle">Гишүүд, урилгаар бүртгүүлэгчдийн цуглуулсан оноо: share-ийн хүсэлт, урамшуулал, онооны дүрэм</p></div><div class="adm-ph-btns"><a class="adm-btn" href="#erembe"><span class="adm-ic" data-ic="trophy"></span><span>Эрэмбэ харах</span></a></div></div>
+          <div class="adm-kpis" id="pt-kpis"></div>
+          <div class="adm-card adm-card-flush">
+            <div class="adm-ctabs" role="group" aria-label="Онооны хэсэг">
+              <button type="button" data-pttab="claims" aria-pressed="true">Share хүсэлт <span class="adm-count" id="pt-c-claims">0</span></button>
+              <button type="button" data-pttab="adj" aria-pressed="false">Урамшуулал, хасалт</button>
+              <button type="button" data-pttab="rules" aria-pressed="false">Онооны дүрэм</button>
+            </div>
+            <div id="pt-body"></div>
           </div>
         </section>
 

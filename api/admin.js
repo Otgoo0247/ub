@@ -16,6 +16,7 @@ const H = {
   tasks: require('./_fn/tasks'),
   admins: require('./_fn/admins'),
   backup: require('./_fn/backup'),
+  points: require('./_fn/points'),
 };
 
 module.exports = async function handler(req, res) {

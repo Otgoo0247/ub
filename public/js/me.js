@@ -204,13 +204,28 @@
   fetch('/api/survey?list=1', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (!d || !d.items || !d.items.length) return;
     list.replaceChildren(...d.items.map((s) => {
-      const li = document.createElement('li');
+      const li = document.createElement('li'); li.className = 'me-svitem';
       const a = document.createElement(s.done ? 'span' : 'a'); a.className = `me-sv${s.done ? ' is-done' : ''}`;
       if (!s.done) a.href = `/survey?id=${encodeURIComponent(s.id)}`;
       const t = document.createElement('b'); t.textContent = s.title;
       const m = document.createElement('small'); m.textContent = s.done ? 'Бөглөсөн · баярлалаа' : `${s.n} асуулт · бөглөх`;
-      a.append(t, m); li.append(a); return li;
+      a.append(t, m); li.append(a);
+      // Бөглүүлэх холбоос (?ref=<өөрийн код>) — гишүүдийн судалгааг зөвхөн нэвтэрсэн хүн бөглөнө
+      if (d.code) {
+        const link = `${location.origin}/survey?id=${encodeURIComponent(s.id)}&ref=${encodeURIComponent(d.code)}`;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'me-btn me-svcopy'; b.textContent = 'Холбоос хуулах';
+        b.setAttribute('aria-label', `«${s.title}» судалгааг бөглүүлэх холбоос хуулах`);
+        b.addEventListener('click', () => {
+          const done = () => { b.textContent = 'Хуулагдлаа ✓'; setTimeout(() => { b.textContent = 'Холбоос хуулах'; }, 1600); };
+          if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) navigator.share({ title: s.title, url: link }).catch(() => {});
+          else if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(done, () => {});
+          else window.prompt('Холбоосыг хуулна уу', link);
+        });
+        li.append(b);
+      }
+      return li;
     }));
+    const hint = document.getElementById('me-sv-hint'); if (hint && d.code) hint.hidden = false;
     box.hidden = false;
   }).catch(() => {});
 })();

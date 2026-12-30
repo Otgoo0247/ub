@@ -24,6 +24,7 @@ const GROUPS = [
   { id: 'members', name: 'Гишүүдийн засвар, устгал', keys: [['ubmem:v1:ovr', 'hash']], clear: true },
   { id: 'creds', name: 'Гишүүдийн нэвтрэх эрх', keys: [['ubcred:v1:code', 'hash'], ['ubcred:v1:user', 'hash']], clear: true },
   { id: 'leaders', name: '21 аймгийн ахлагчид', keys: [['ublead:v1', 'string']], clear: true },
+  { id: 'points', name: 'Оноо (дүрэм, share-ийн хүсэлт, урамшуулал)', keys: [['ubpts:v1:rules', 'string'], ['ubpts:v1:claims', 'hash'], ['ubpts:v1:adj', 'hash'], ['ubpts:v1:ref', 'list']], clear: true },
   { id: 'settings', name: 'Тохиргоо', keys: [['ubcfg:v1', 'hash']] },
   { id: 'admins', name: 'Админ хэрэглэгчид', keys: [['ubadm:v1:users', 'hash']] },
   { id: 'logs', name: 'Аюулгүй байдал, засварын түүх', keys: [['ubaudit:v1', 'list'], ['ubhist:v1', 'list']] },
@@ -125,7 +126,7 @@ module.exports = async function handler(req, res) {
         if (g.id === 'regs') await deriveRegs();
         done.push(g.id);
       }
-      live.invalidate();
+      live.invalidate(); require("../_lib/points").invalidate();
       await G.audit(req, 'backup_restore', `${body.t.slice(0, 16)} нөөцөөс · ${done.length} бүлэг`);
       return send(res, 200, { ok: true, restored: done, from: body.t, counts: body.counts });
     }
@@ -135,7 +136,7 @@ module.exports = async function handler(req, res) {
       const todo = GROUPS.filter((g) => g.clear && ids.has(g.id));
       if (!todo.length) return send(res, 400, { error: 'groups' });
       for (const g of todo) await wipe(g, true);
-      live.invalidate();
+      live.invalidate(); require("../_lib/points").invalidate();
       await G.audit(req, 'data_clear', todo.map((g) => g.name).join(', '));
       return send(res, 200, { ok: true, cleared: todo.map((g) => g.id) });
     }

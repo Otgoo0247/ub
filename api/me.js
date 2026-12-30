@@ -6,6 +6,7 @@
  *   POST {action:'login', code, phone}        → УРИЛГААР БҮРТГҮҮЛЭГЧ өөрийн урилгын код + утасны дугаараар: зөвхөн өөрийн хуудас (/me)
  *   POST {action:'set_fb', fb}                 → бүртгүүлэгч өөрийн Facebook холбоосыг нэмэх/засах ('' — устгана)
  *   POST {action:'edit_invitee', eid, fields}  → өөрийн урилгаар ШУУД бүртгүүлсэн хүний мэдээллийг засах (утсыг зөвхөн админ сольно)
+ *   GET  ?points=1 · POST {action:'share_claim'|'share_cancel'} → өөрийн оноо, share-ийн хүсэлт (api/_lib/pointsme.js)
  *   POST {action:'logout'}                    → зөвхөн гишүүний сешнийг хаана (админых хэвээр)
  *   GET  → {authenticated:false} эсвэл өөрийн мэдээлэл, нэвтрэх нэр (нууц үг БУЦААХГҮЙ), өөрийн урилгаар бүртгүүлсэн хүмүүс
  * IP тутамд цагт 20, нэг нэвтрэх нэрд цагт 10 оролдлого; буруу бол 1.2 сек хүлээлгэнэ.
@@ -22,6 +23,8 @@ const { verify, ensureCred, normUser } = require('./_lib/creds');
 const { editFields } = require('./_lib/regfields');
 const { allRegs, updateReg } = require('./_lib/regedit');
 const { addHist, diff, REG_FIELDS } = require('./_lib/hist');
+const PM = require('./_lib/pointsme');
+const Pts = require('./_lib/points');
 /* Урьсан хүний нууц ID: түүний нэвтрэх кодыг (код + утас = нэвтрэлт) урьсан хүнд ил гаргахгүйн тулд HMAC */
 const eidOf = (own) => crypto.createHmac('sha256', Buffer.from((process.env.MEMBERS_KEY || '').trim(), 'hex')).update(`ubdash-eid|${normalizeInvite(own)}`).digest('hex').slice(0, 24);
 const givenOf = (p) => (p.kind === 'member' ? String(p.m.n).trim().split(/\s+/).pop() : p.r.first);
@@ -129,10 +132,12 @@ async function setFb(req, res) {
     const r = raw ? open(raw) : null;
     if (!r) return send(res, 403, { error: 'registrants_only' });
     const next = { ...r, fb: fb || null };
+    if (fb && !r.fbAt) next.fbAt = new Date().toISOString(); // «Facebook профайл» оноо холбосон өдрөөр тооцогдоно
     const sealed = seal(next);
     const cmds = [['SET', KEYS.code + c, sealed]];
     (list || []).forEach((x, i) => { const o = open(x); if (o && normalizeInvite(o.own) === c) cmds.push(['LSET', KEYS.list, String(i), sealed]); });
     await pipeline(cmds);
+    Pts.invalidate();
     return send(res, 200, { ok: true, fb: next.fb });
   } catch (e) { return send(res, 502, { error: 'store_error' }); }
 }
@@ -164,7 +169,14 @@ async function editInvitee(req, res) {
 
 module.exports = async function handler(req, res) {
   try { loadMembers(); } catch (e) { return send(res, 503, { error: 'not_configured' }); }
-  if (req.method === 'GET') return me(req, res);
+  if (req.method === 'GET') {
+    if (new URL(req.url, 'http://x').searchParams.get('points') === '1') {
+      const m = await G.memberUser(req);
+      if (!m) return send(res, 401, { error: 'login_required' });
+      try { return await PM.meGet(req, res, m); } catch (e) { return send(res, 502, { error: 'store_error' }); }
+    }
+    return me(req, res);
+  }
   if (req.method === 'POST') {
     if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
     if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
@@ -172,6 +184,11 @@ module.exports = async function handler(req, res) {
     if (peek.action === 'login') return login(req, res);
     if (peek.action === 'set_fb') return setFb(req, res);
     if (peek.action === 'edit_invitee') return editInvitee(req, res);
+    if (peek.action === 'share_claim' || peek.action === 'share_cancel') {
+      const m = await G.memberUser(req);
+      if (!m) return send(res, 401, { error: 'login_required' });
+      try { return await (peek.action === 'share_claim' ? PM.claim : PM.cancel)(req, res, m); } catch (e) { return send(res, 502, { error: 'store_error' }); }
+    }
     if (peek.action === 'logout') { clearMember(req, res); return send(res, 200, { ok: true }); }
     return send(res, 400, { error: 'action' });
   }
