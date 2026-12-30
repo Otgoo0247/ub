@@ -427,10 +427,11 @@
   $('ev-xl').addEventListener('click', () => Promise.all([needAnn(), needAtt()]).then(exportEvents));
 
   /* ---------- Эрэмбэ ---------- */
-  function ranking() {
+  /* since — ISO огноо: тэр хугацаанаас хойш урьсныг тоолно (бүх үеийн тоо үргэлж бүх хугацаагаар) */
+  function ranking(since) {
     const rows = D.rows || [];
-    const kids = new Map();
-    rows.forEach((r) => { if (!kids.has(r.invCode)) kids.set(r.invCode, []); kids.get(r.invCode).push(r); });
+    const kids = new Map(), inP = new Map();
+    rows.forEach((r) => { if (!kids.has(r.invCode)) kids.set(r.invCode, []); kids.get(r.invCode).push(r); if (!since || String(r.t) >= since) inP.set(r.invCode, (inP.get(r.invCode) || 0) + 1); });
     const memo = new Map();
     const total = (code, seen) => {
       if (memo.has(code)) return memo.get(code);
@@ -438,31 +439,84 @@
       (kids.get(code) || []).forEach((r) => { n += 1; const own = norm(r.own); if (own && !seen.has(own)) { seen.add(own); n += total(own, seen); } });
       memo.set(code, n); return n;
     };
-    return [...kids.entries()].map(([code, list]) => {
+    return [...kids.entries()].filter(([code]) => inP.get(code)).map(([code, list]) => {
       const inv = list[0].inv;
-      return { code, name: inv.name || `Тодорхойгүй (${A().fmtCode(code)})`, kind: inv.kind, place: inv.place, direct: list.length,
+      return { code, name: inv.name || `Тодорхойгүй (${A().fmtCode(code)})`, kind: inv.kind, place: inv.place, direct: inP.get(code) || 0, directAll: list.length,
         total: total(code, new Set([code])), last: list.reduce((m, r) => (String(r.t) > m ? String(r.t) : m), '') };
     }).sort((a, b) => b.direct - a.direct || b.total - a.total || byMn(a.name, b.name));
   }
-  const rk = { tab: '', q: '' };
+  /* Тэнцүү тоотой бол ижил байр (1, 2, 2, 4 …) */
+  const withRanks = (list) => { let prev = null, rank = 0; return list.map((x, i) => { if (!prev || x.direct !== prev.direct || x.total !== prev.total) rank = i + 1; prev = x; return { ...x, rank }; }); };
+  const RK_PERIODS = [['all', 'Бүх хугацаа'], ['month', 'Энэ сар'], ['d30', '30 хоног'], ['d7', '7 хоног']];
+  function rkSince(p) {
+    const d = new Date();
+    if (p === 'month') return new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
+    if (p === 'd30') return new Date(Date.now() - 30 * 86400000).toISOString();
+    if (p === 'd7') return new Date(Date.now() - 7 * 86400000).toISOString();
+    return null;
+  }
+  const rk = { tab: '', q: '', period: 'all' };
+  const initials = (n) => String(n || '?').trim().split(/\s+/).map((w) => w[0]).filter(Boolean).slice(-2).join('').toUpperCase();
+  function podium(list) {
+    const box = $('rk-top'); if (!box) return;
+    const head = el('div', 'rk-top-h');
+    const tx = el('div'); const h = el('h2', 'adm-h2', 'Шилдэг 5'); h.id = 'rk-top-t';
+    const per = RK_PERIODS.find((x) => x[0] === rk.period)[1];
+    tx.append(h, el('p', 'adm-note', `${per === 'Бүх хугацаа' ? 'Бүх хугацаанд' : `${per}т`} хамгийн олон хүн урьсан${rk.tab === 'member' ? ' намын гишүүд' : rk.tab === 'reg' ? ' бүртгүүлэгчид' : ''}`));
+    const seg = el('div', 'rk-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Хугацаа');
+    RK_PERIODS.forEach(([k, lab]) => { const b = el('button', null, lab); b.type = 'button'; b.setAttribute('aria-pressed', String(rk.period === k)); b.addEventListener('click', () => { rk.period = k; renderRank(); }); seg.append(b); });
+    head.append(tx, seg);
+    const top = list.slice(0, 5), lead = top[0] ? top[0].direct : 0;
+    const MEDAL = { 1: 'Алт', 2: 'Мөнгө', 3: 'Хүрэл' };
+    const card = (x, place) => {
+      const c = el('article', `rk-p is-${place}${x ? '' : ' is-empty'}`);
+      c.setAttribute('aria-label', x ? `${x.rank}-р байр: ${x.name}, ${x.direct} хүн урьсан` : `${place}-р байр сул`);
+      const medal = el('div', 'rk-medal'); medal.append(el('span', null, String(x ? x.rank : place)));
+      if (place === 1) { const cr = icon('crown', 'rk-crown'); medal.append(cr); }
+      if (!x) { c.append(medal, el('p', 'rk-empty', 'Сул байр'), el('small', 'adm-muted', 'Урилгаар нэг хүн бүртгүүлэхэд энд гарна')); return c; }
+      const av = el('div', 'rk-av', initials(x.name));
+      const nm = el('h3', 'rk-name', x.name);
+      const meta = el('p', 'rk-meta'); meta.append(kindBadge(x.kind)); if (x.place) meta.append(el('span', null, x.place));
+      const num = el('div', 'rk-num'); num.append(el('b', null, int(x.direct)), el('span', null, 'хүн урьсан'));
+      const bar = el('div', 'rk-bar'); const f = el('i'); f.style.width = `${lead ? Math.max(6, (x.direct / lead) * 100) : 0}%`; bar.append(f);
+      const sub = el('p', 'rk-sub', x.rank === 1 ? (!top[1] ? 'Тэргүүлж байна' : top[1].rank === 1 ? 'Тэнцүү тэргүүлж байна' : top[1].direct === x.direct ? 'Бүх үеийн тоогоор тэргүүлж байна' : `2-р байрнаас ${int(x.direct - top[1].direct)} хүнээр илүү`) : x.direct === lead ? 'Тэргүүлэгчтэй тэнцүү' : `1-р байрнаас ${int(lead - x.direct)} хүнээр дутуу`);
+      const foot = el('div', 'rk-foot');
+      foot.append(el('span', null, `Бүх үеэр ${int(x.total)}`), el('span', null, `Сүүлд ${rel(x.last)}`));
+      const tb = el('button', 'rk-tree'); tb.type = 'button'; tb.append(document.createTextNode('Мод харах'), icon('right'));
+      tb.addEventListener('click', () => { if (window.UBTree) window.UBTree.open({ name: x.name, sub: 'Урилгаар бүртгүүлсэн хүмүүс, тэдний урьсан хүмүүс', children: A().treeOf(x.code) }); });
+      if (MEDAL[x.rank]) c.dataset.medal = MEDAL[x.rank];
+      c.append(medal, av, nm, meta, num, bar, sub, foot, tb);
+      return c;
+    };
+    const grid = el('div', 'rk-podium');
+    // Дэлгэцэн дээрх дараалал: 4, 2, 1, 3, 5 (гол нь 1-р байр); дэлгэц уншигч, утсанд 1→5 (CSS order)
+    [1, 2, 3, 4, 5].forEach((pl) => grid.append(card(top[pl - 1], pl)));
+    box.replaceChildren(head, grid);
+  }
   function renderRank() {
     if (cur !== 'erembe') return;
     const body = $('rk-body');
     if (!D.rows) { loading(body); return; }
-    const all = ranking();
+    const since = rkSince(rk.period);
+    const all = withRanks(ranking(since));
     $('rk-c-all').textContent = int(all.length); $('rk-c-member').textContent = int(all.filter((x) => x.kind === 'member').length); $('rk-c-reg').textContent = int(all.filter((x) => x.kind === 'reg').length);
-    const top = all[0];
+    const per = RK_PERIODS.find((x) => x[0] === rk.period)[1];
+    const newIn = all.reduce((s, x) => s + x.direct, 0);
+    const scoped = withRanks(all.filter((x) => !rk.tab || x.kind === rk.tab));
+    const top = scoped[0];
     UI.kpis($('rk-kpis'), [
       { icon: 'trophy', label: 'Тэргүүлэгч', value: top ? top.direct : 0, unit: 'хүн', sub: top ? top.name : '—', brand: true },
-      { icon: 'userplus', label: 'Урьсан хүн', value: all.length, sub: 'дор хаяж 1 хүн урьсан' },
-      { icon: 'bars', label: 'Дундаж', value: all.length ? (D.rows.length / all.length).toFixed(1) : '0', unit: 'хүн', sub: 'нэг урьсан хүнд ногдох' },
+      { icon: 'userplus', label: 'Урьсан хүн', value: all.length, sub: rk.period === 'all' ? 'дор хаяж 1 хүн урьсан' : `${per.toLowerCase()} урьсан` },
+      { icon: 'bars', label: 'Дундаж', value: all.length ? (newIn / all.length).toFixed(1) : '0', unit: 'хүн', sub: 'нэг урьсан хүнд ногдох' },
       { icon: 'tree', label: '5+ хүн урьсан', value: all.filter((x) => x.direct >= 5).length, sub: 'идэвхтэй урьсан хүн' }]);
+    podium(scoped);
     const q = rk.q.trim().toLowerCase();
-    const list = all.map((x, i) => ({ ...x, rank: i + 1 })).filter((x) => (!rk.tab || x.kind === rk.tab) && (!q || `${x.name} ${x.place || ''}`.toLowerCase().includes(q)));
-    if (!list.length) { body.replaceChildren(el('p', 'adm-empty adm-pad', all.length ? 'Шүүлтэд тохирох хүн алга.' : 'Одоогоор урилга алга.')); return; }
+    const list = scoped.filter((x) => !q || `${x.name} ${x.place || ''}`.toLowerCase().includes(q));
+    if (!list.length) { body.replaceChildren(el('p', 'adm-empty adm-pad', scoped.length ? 'Шүүлтэд тохирох хүн алга.' : rk.period === 'all' ? 'Одоогоор урилга алга.' : `${per}т урилга алга. Хугацаагаа өргөтгөөд үзнэ үү.`)); return; }
     const max = Math.max(1, ...list.map((x) => x.direct));
     const trs = list.slice(0, 300).map((x) => {
       const tr = el('tr');
+      if (x.rank <= 5) tr.className = 'rk-row-top';
       const who = el('div', 'adm-evcell'); who.append(el('span', `adm-rank is-${Math.min(x.rank, 4)}`, String(x.rank)), two(x.name, x.place || ''));
       const n = el('div', 'adm-attn'); n.append(el('b', null, int(x.direct))); const bar = el('span', 'adm-bar'); const f = el('i'); f.style.width = `${(x.direct / max) * 100}%`; bar.append(f); n.append(bar);
       const tb = el('button', 'adm-rowbtn'); tb.type = 'button'; tb.append(document.createTextNode('Мод'), icon('right'));
@@ -470,7 +524,7 @@
       tr.append(td('', who), td('', kindBadge(x.kind)), td('n', n), td('n adm-strong', int(x.total)), td('adm-muted adm-nowrap', rel(x.last)), td('r', tb));
       return tr;
     });
-    body.replaceChildren(table([['Урьсан хүн'], ['Төрөл'], ['Шууд урьсан', 'n'], ['Бүх үеэр', 'n'], ['Сүүлд урьсан'], ['', 'r']], trs, 'is-rank'));
+    body.replaceChildren(table([['Урьсан хүн'], ['Төрөл'], [rk.period === 'all' ? 'Шууд урьсан' : `Урьсан (${per.toLowerCase()})`, 'n'], ['Бүх үеэр', 'n'], ['Сүүлд урьсан'], ['', 'r']], trs, 'is-rank'));
   }
   document.querySelectorAll('[data-rktab]').forEach((b) => b.addEventListener('click', () => {
     rk.tab = b.dataset.rktab; document.querySelectorAll('[data-rktab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); renderRank();
@@ -478,8 +532,9 @@
   $('rk-q').addEventListener('input', (e) => { rk.q = e.target.value; renderRank(); });
   function exportRank() {
     if (!D.rows) return;
-    xl(`erembe_${today()}.xlsx`, 'Эрэмбэ', ['№', 'Урьсан хүн', 'Төрөл', 'Байршил', 'Урилгын код', 'Шууд урьсан', 'Бүх үеэр', 'Сүүлд урьсан'],
-      ranking().map((x, i) => [i + 1, x.name, x.kind === 'member' ? 'Намын гишүүн' : x.kind === 'reg' ? 'Бүртгүүлэгч' : '', x.place || '', A().fmtCode(x.code), x.direct, x.total, A().stamp(x.last)]), [5, 28, 14, 28, 14, 12, 10, 17]);
+    const per = RK_PERIODS.find((x) => x[0] === rk.period)[1];
+    xl(`erembe_${rk.period}_${today()}.xlsx`, `Эрэмбэ — ${per}`, ['Байр', 'Урьсан хүн', 'Төрөл', 'Байршил', 'Урилгын код', rk.period === 'all' ? 'Шууд урьсан' : `Урьсан (${per})`, 'Бүх үеэр', 'Сүүлд урьсан'],
+      withRanks(ranking(rkSince(rk.period))).map((x) => [x.rank, x.name, x.kind === 'member' ? 'Намын гишүүн' : x.kind === 'reg' ? 'Бүртгүүлэгч' : '', x.place || '', A().fmtCode(x.code), x.direct, x.total, A().stamp(x.last)]), [5, 28, 14, 28, 14, 12, 10, 17]);
   }
   $('rk-xl').addEventListener('click', exportRank);
 

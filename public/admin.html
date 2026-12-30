@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/irts.css?v=20261120-25">
   <link rel="stylesheet" href="css/aimag.css?v=20261230-7">
   <link rel="stylesheet" href="css/admin.css?v=20261230-3">
-  <link rel="stylesheet" href="css/admin-app.css?v=20261230-6">
+  <link rel="stylesheet" href="css/admin-app.css?v=20261230-7">
   <link rel="stylesheet" href="css/person-form.css?v=20261230-6">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
   <script src="js/dash-runtime.js?v=20261230-8" defer></script>
@@ -39,7 +39,7 @@
   <script src="js/topojson-client.min.js?v=3.1.0" defer></script>
   <script src="js/aimag-view.js?v=20261230-7" defer></script>
   <script src="js/admin-aimag.js?v=20261217-3" defer></script>
-  <script src="js/adm-ui.js?v=20261230-6" defer></script>
+  <script src="js/adm-ui.js?v=20261230-7" defer></script>
   <script src="js/admin.js?v=20261230-6" defer></script>
   <script src="js/admin-cal.js?v=20261230-1" defer></script>
   <script src="js/admin-survey.js?v=20261230-2" defer></script>
@@ -50,7 +50,7 @@
   <script src="js/admin-members.js?v=20261230-6" defer></script>
   <script src="js/report-ooxml.js?v=20261230-5" defer></script>
   <script src="js/admin-report.js?v=20261230-5" defer></script>
-  <script src="js/admin-shell.js?v=20261230-6" defer></script>
+  <script src="js/admin-shell.js?v=20261230-7" defer></script>
   <script src="js/pwa.js?v=20261230-8" defer></script>
 </head>
 <body data-require="admin" class="adm-body">
@@ -514,6 +514,7 @@
         <section class="adm-page" data-page="erembe" hidden>
           <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Эрэмбэ</h1><p class="adm-subtitle" id="erembe-sub">Хамгийн олон хүн урьсан гишүүд, бүртгүүлэгчид</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="rk-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button></div></div>
           <div class="adm-kpis" id="rk-kpis"></div>
+          <section class="adm-card rk-top" id="rk-top" aria-labelledby="rk-top-t"></section>
           <div class="adm-card adm-card-flush">
             <div class="adm-ctabs" role="group" aria-label="Төрөл">
               <button type="button" data-rktab="" aria-pressed="true">Бүгд <span class="adm-count" id="rk-c-all">0</span></button>
