@@ -192,7 +192,9 @@
   function render() {
     const parts = [...head(), breakdown(), howTo(), shareForm(), claims(), history()].filter(Boolean);
     box.replaceChildren(...parts);
-    box.hidden = false;
+    const first = box.hidden; box.hidden = false;
+    // Дашбоардын «оноо» товчоор ирсэн бол энэ хэсэг рүү гүйлгэнэ
+    if (first && location.hash === '#me-points') requestAnimationFrame(() => box.scrollIntoView({ block: 'start' }));
   }
 
   load();

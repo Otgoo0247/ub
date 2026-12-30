@@ -1009,3 +1009,16 @@ body.adm-body{
 .adm-side-foot{border-top-color:var(--s-line)}
 .adm-side-deco path[stroke="#fff"]{stroke:var(--a-acc)}
 @media (max-width:1024px){ .adm-app{background:none} .adm-side.is-open{box-shadow:20px 0 50px rgba(122,30,34,.18)} }
+
+/* ---------- Жижиг сайжруулалт ---------- */
+.pro-sel{max-width:230px}
+.pro-last{white-space:nowrap;color:var(--a-muted)}
+/* нүүрний шилдэг 5 — «share шалгах» мөр */
+.adm-hpend{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:11px 14px;border-radius:12px;background:#FEF3C7;color:#7C4A03;font-size:14px;font-weight:700;text-decoration:none}
+.adm-hpend .adm-ic{width:18px;height:18px}
+.adm-hpend span:not(.adm-ic){flex:1}
+.adm-hpend:hover{background:#FDE68A}
+.adm-hpend:focus-visible{outline:2px solid var(--a-acc);outline-offset:2px}
+.adm-top-n small{font-size:12px;font-weight:600;color:var(--a-muted)}
+/* хажуугийн цэсний доод чимэглэл зөөлөн */
+.adm-side-deco path[stroke="#fff"]{stroke:var(--a-acc);stroke-opacity:.18}

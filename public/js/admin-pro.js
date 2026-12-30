@@ -10,6 +10,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const ICON = () => (window.UBAdmUI ? window.UBAdmUI.ICON : {});
   const p2 = (n) => String(n).padStart(2, '0');
+  const ago = (iso) => { const t = Date.parse(iso); if (!iso || Number.isNaN(t)) return '—'; const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'дөнгөж сая'; if (m < 60) return `${m} мин өмнө`; const h = Math.round(m / 60); if (h < 24) return `${h} цагийн өмнө`; const d = Math.round(h / 24); return d === 1 ? 'өчигдөр' : d < 30 ? `${d} өдрийн өмнө` : fmt(iso).slice(0, 10); };
   const fmt = (iso) => { const d = new Date(iso); return iso && !Number.isNaN(+d) ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}` : '—'; };
   const int = (v) => Number(v || 0).toLocaleString('en-US');
   const S = { role: null, me: null, mounted: false };
@@ -129,7 +130,7 @@
     if (!r.ok) { body.textContent = r.status === 503 ? 'Хадгалах сан холбогдоогүй байна.' : 'Ачаалж чадсангүй.'; return; }
     const roles = r.d.roles || {};
     const wrap = el('div', 'ub-tablewrap adm-wrap'), t = el('table', 'ub-table adm-table is-compact');
-    const hr = el('tr'); ['Нэвтрэх нэр', 'Нэр', 'Эрх', '2 шатлалт', 'Төлөв', 'Сүүлд нэвтэрсэн', ''].forEach((x, i) => { const th = el('th', i === 6 ? 'r pf-actc' : null, x); th.scope = 'col'; hr.append(th); });
+    const hr = el('tr'); ['Нэвтрэх нэр', 'Нэр', 'Эрх', '2 шатлалт', 'Төлөв', 'Сүүлд орсон', ''].forEach((x, i) => { const th = el('th', i === 6 ? 'r pf-actc' : null, x); th.scope = 'col'; hr.append(th); });
     const thead = el('thead'); thead.append(hr); const tb = el('tbody');
     const owner = el('tr'); owner.append(el('td', 'adm-mono', r.d.owner || '—'), el('td', null, 'Эзэмшигч'), el('td', null, roles.owner || 'Эзэмшигч'), el('td', 'adm-muted', 'Vercel-ээр'), el('td', null, 'Идэвхтэй'), el('td', 'adm-muted', '—'), el('td', 'r pf-actc'));
     tb.append(owner);
@@ -165,7 +166,7 @@
       del.addEventListener('click', async () => { if (await window.UBPersonForm.confirm({ title: 'Админыг устгах уу?', text: `${a.u} (${a.name}) нэвтрэх боломжгүй болно.`, ok: 'Устгах', danger: true })) { const x = await api('POST', '/api/admins', { action: 'delete', u: a.u }); if (x.ok) loadAdmins(c); } });
       w.append(pw, del); act.append(w);
       const rtd = el('td'); rtd.append(rs); const ttd = el('td'); ttd.append(tf); const std = el('td'); std.append(st);
-      tr.append(el('td', 'adm-mono', a.u), el('td', null, a.name), rtd, ttd, std, el('td', 'adm-date', fmt(a.last)), act);
+      tr.append(el('td', 'adm-mono', a.u), el('td', null, a.name), rtd, ttd, std, (() => { const c = el('td', 'adm-date pro-last', ago(a.last)); if (a.last) c.title = fmt(a.last); return c; })(), act);
       tb.append(tr);
     });
     t.append(thead, tb); wrap.append(t);

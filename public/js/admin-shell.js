@@ -61,6 +61,7 @@
   const STATUS = { plan: ['Төлөвлөсөн', 'blue'], today: ['Өнөөдөр', 'amber'], done: ['Зохион байгуулсан', 'green'] };
 
   /* ---------- Хуудаснууд, шилжилт ---------- */
+  let homePts = null; // нүүрний онооны жагсаалт: null — ачаалаагүй, 'err' — эрхгүй/алдаа, эсвэл /api/points хариу
   const PAGES = {
     samb: 'Хяналтын самбар', hunam: 'Хүн ам, гишүүнчлэл', salbar: 'Салбарын сүлжээ', gishuun: 'Гишүүнчлэл', surguuli: 'Сургууль, ЕБС', dotuur: 'Дотуур байр',
     arga: 'Арга хэмжээ', irts: 'Ирц бүртгэл', zarlal: 'Зар мэдээлэл', khuanli: 'Хуанли', sudalgaa: 'Судалгаа', soshial: 'Сошиал хяналт', onoo: 'Оноо', erembe: 'Эрэмбэ', tailan: 'Тайлан', tokhirgoo: 'Тохиргоо',
@@ -149,15 +150,16 @@
     const td = events().filter((e) => e.status === 'today');
     const t = today(), tk = D.tasks || [];
     const late = tk.filter((x) => x.status !== 'done' && x.date < t), dueToday = tk.filter((x) => x.status !== 'done' && x.date === t);
-    return { fresh, td, late, dueToday };
+    const pend = homePts && typeof homePts === 'object' ? homePts.pending || 0 : 0;
+    return { fresh, td, late, dueToday, pend };
   }
   function paintBell() {
-    const { fresh, td, late, dueToday } = notes();
-    $('adm-bell-dot').hidden = !(fresh.length || td.length || late.length || dueToday.length);
+    const { fresh, td, late, dueToday, pend } = notes();
+    $('adm-bell-dot').hidden = !(fresh.length || td.length || late.length || dueToday.length || pend);
     $('adm-bell').setAttribute('aria-label', `Мэдэгдэл${fresh.length ? ` — ${fresh.length} шинэ бүртгэл` : ''}`);
   }
   function renderNotes() {
-    const { fresh, td, late, dueToday } = notes();
+    const { fresh, td, late, dueToday, pend } = notes();
     const box = $('adm-notes');
     const head = el('div', 'adm-pop-h'); head.append(el('b', null, 'Мэдэгдэл'));
     const mark = el('button', 'adm-linkbtn', 'Уншсан болгох'); mark.type = 'button';
@@ -176,6 +178,12 @@
       const tx = el('span'); tx.append(el('b', null, late.length ? `${late.length} ажил хугацаа хэтэрсэн` : `Өнөөдөр ${dueToday.length} ажил`), el('small', null, [late.length && dueToday.length ? `өнөөдөр ${dueToday.length} ажил` : null, 'Хуанлиас харах'].filter(Boolean).join(' · ')));
       a.append(tx); list.append(a);
     }
+    if (pend) {
+      const a = el('a', 'adm-note-i'); a.href = '#onoo/claims';
+      a.append(icon('megaphone', 'adm-note-ic is-amber'));
+      const tx = el('span'); tx.append(el('b', null, `${int(pend)} share шалгах`), el('small', null, 'Батлахад гишүүдэд оноо орно · Оноо хуудас'));
+      a.append(tx); list.append(a);
+    }
     fresh.slice(0, 6).forEach((r) => {
       const a = el('a', 'adm-note-i'); a.href = '#gishuun';
       a.addEventListener('click', () => { if (A()) A().setPeopleQuery(r.phone || r.name); });
@@ -184,7 +192,7 @@
       a.append(tx); list.append(a);
     });
     if (fresh.length > 6) { const a = el('a', 'adm-note-more', `+${int(fresh.length - 6)} шинэ бүртгэл — бүгдийг харах`); a.href = '#gishuun'; list.append(a); }
-    if (!td.length && !fresh.length && !late.length && !dueToday.length) list.append(el('p', 'adm-pop-empty', 'Шинэ мэдэгдэл алга.'));
+    if (!td.length && !fresh.length && !late.length && !dueToday.length && !pend) list.append(el('p', 'adm-pop-empty', 'Шинэ мэдэгдэл алга.'));
     box.replaceChildren(head, list);
   }
   popup($('adm-bell'), $('adm-notes'), renderNotes);
@@ -346,21 +354,36 @@
     const trs = list.map((r) => { const tr = el('tr'); tr.append(td('', two(r.name, r.phone)), td('', two(r.where || '—', r.gender || '')), td('', two(r.inv.name || '—', r.inv.kind === 'member' ? 'Намын гишүүн' : r.inv.kind === 'reg' ? 'Бүртгүүлэгч' : '')), td('adm-muted adm-nowrap', rel(r.t))); return tr; });
     box.replaceChildren(head, table([['Нэр'], ['Байршил'], ['Урьсан хүн'], ['Бүртгүүлсэн']], trs, 'is-compact'));
   }
+  /* Нүүрний шилдэг 5: оноогоор (эрхтэй бол), эс бөгөөс урилгаар */
   function homeTop() {
     const box = $('home-top');
-    const head = cardHead('Шилдэг урьсан хүмүүс', 'Шууд урьсан хүний тоогоор', ['Эрэмбэ', '#erembe']);
-    if (!D.rows) { box.replaceChildren(head, el('p', 'adm-empty', 'Ачаалж байна…')); return; }
-    const top = ranking().slice(0, 5);
-    if (!top.length) { box.replaceChildren(head, el('p', 'adm-empty', 'Одоогоор урилга алга.')); return; }
-    const max = top[0].direct;
+    if (window.UBPoints && homePts === null) {
+      homePts = 'loading';
+      window.UBPoints.people().then((d) => { homePts = d; homeTop(); paintBell(); }).catch(() => { homePts = 'err'; homeTop(); });
+    }
+    const usePts = homePts && typeof homePts === 'object';
+    const head = usePts ? cardHead('Онооны тэргүүлэгчид', 'Урилга, ирц, share, судалгаагаар цуглуулсан оноо', ['Эрэмбэ', '#erembe'])
+      : cardHead('Шилдэг урьсан хүмүүс', 'Шууд урьсан хүний тоогоор', ['Эрэмбэ', '#erembe']);
+    if (homePts === 'loading' || (!usePts && !D.rows)) { box.replaceChildren(head, el('p', 'adm-empty', 'Ачаалж байна…')); return; }
+    const top = usePts ? homePts.people.slice(0, 5).map((x) => ({ name: x.name, place: x.place, kind: x.kind === 'registrant' ? 'reg' : x.kind, direct: x.pts })) : ranking().slice(0, 5);
+    const parts = [head];
+    if (usePts && homePts.pending) {
+      const a = el('a', 'adm-hpend'); a.href = '#onoo/claims';
+      a.append(icon('megaphone'), el('span', null, `${int(homePts.pending)} share шалгалт хүлээж байна`), icon('right'));
+      parts.push(a);
+    }
+    if (!top.length) { box.replaceChildren(...parts, el('p', 'adm-empty', usePts ? 'Одоогоор оноо алга.' : 'Одоогоор урилга алга.')); return; }
+    const max = Math.max(1, top[0].direct);
     const ol = el('ol', 'adm-toplist');
     top.forEach((x, i) => {
       const li = el('li'); li.append(el('span', `adm-rank is-${i + 1}`, String(i + 1)));
       const tx = el('div', 'adm-top-tx'); tx.append(el('b', null, x.name), el('small', null, x.place || (x.kind === 'member' ? 'Намын гишүүн' : 'Бүртгүүлэгч')));
       const bar = el('span', 'adm-bar'); const f = el('i'); f.style.width = `${Math.max(4, (x.direct / max) * 100)}%`; bar.append(f); tx.append(bar);
-      li.append(tx, el('b', 'adm-top-n', int(x.direct))); ol.append(li);
+      const n = el('b', 'adm-top-n', int(x.direct)); if (usePts) n.append(el('small', null, ' оноо'));
+      li.append(tx, n); ol.append(li);
     });
-    box.replaceChildren(head, ol);
+    parts.push(ol);
+    box.replaceChildren(...parts);
   }
   $('home-add').addEventListener('click', () => go('zarlal/new'));
   $('home-xl').addEventListener('click', () => go('tailan'));
@@ -741,7 +764,7 @@
   }
 
   waiters.push(badges, paintBell, () => { if (cur === 'khuanli' && window.UBCal) window.UBCal.show(''); if (cur === 'samb') renderHome(); else if (cur === 'arga') renderEvents(); else if (cur === 'erembe') renderRank(); else if (cur === 'soshial') renderSoc(); else if (cur === 'tailan') renderReports(); });
-  window.UBAdminShell = { events, needAnn: () => needAnn(), needAtt: () => needAtt(), data: () => D, STATUS, rerank: () => { if (window.UBPoints) window.UBPoints.refresh(); rerank(); } };
+  window.UBAdminShell = { events, needAnn: () => needAnn(), needAtt: () => needAtt(), data: () => D, STATUS, rerank: () => { if (window.UBPoints) window.UBPoints.refresh(); homePts = null; rerank(); if (cur === 'samb') homeTop(); paintBell(); } };
   route();
   needAnn(); // мэдэгдэл, цэсний тоонд
   if (window.UBCal) window.UBCal.load(); // хуанлийн сануулга (хонх, цэсний тоо)

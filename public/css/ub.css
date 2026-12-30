@@ -549,3 +549,14 @@ html:not([data-role="admin"]) .ub-mapgrid{grid-template-columns:minmax(0,1fr)}
 .adm-fb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:5px;background:#1877F2;color:#fff !important;font:800 12px/1 system-ui,sans-serif;text-decoration:none;vertical-align:1px}
 .adm-fb:hover{filter:brightness(1.1)}
 .ub-mdlg-head .ub-pm-logo{width:46px}
+
+/* Гишүүний оноо — дээд мөрний товч (pts-chip.js) */
+.ub-pts{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 8px;border-radius:999px;background:var(--ub-brand-soft,#FDECEC);border:1px solid color-mix(in oklab,var(--series-1) 22%,transparent);color:var(--color-fg);text-decoration:none;font-size:12.5px;white-space:nowrap}
+.ub-pts:hover{border-color:var(--series-1)}
+.ub-pts:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}
+.ub-pts-ic{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--series-1);color:#fff}
+.ub-pts-ic svg{width:12px;height:12px}
+.ub-pts b{font-weight:850;color:var(--series-1)}
+.ub-pts-lv{color:var(--color-fg-muted);font-weight:600}
+@media (max-width:640px){.ub-pts-lv{display:none}}
+.ub-userbar{position:static;justify-content:flex-end;margin-bottom:-6px}

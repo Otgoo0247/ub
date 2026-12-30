@@ -13,7 +13,7 @@
   <meta name="theme-color" content="#E3262C">
   <script src="js/role.js?v=20261120-25"></script>
   <link rel="stylesheet" href="css/tokens.css?v=20261229-5">
-  <link rel="stylesheet" href="css/ub.css?v=20261120-25">
+  <link rel="stylesheet" href="css/ub.css?v=20261230-12">
   <link rel="stylesheet" href="css/tree.css?v=20261120-25">
   <link rel="stylesheet" href="css/ann.css?v=20261230-10">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
@@ -24,6 +24,7 @@
   <script src="js/members.js?v=20261120-25" defer></script>
   <script src="js/xlsx-lite.js?v=20261120-25" defer></script>
   <script src="js/tree.js?v=20261120-25" defer></script>
+  <script src="js/pts-chip.js?v=20261230-11" defer></script>
   <script src="js/session.js?v=20261229-4" defer></script>
   <script src="js/pwa.js?v=20261230-8" defer></script>
 </head>
@@ -33,7 +34,7 @@
     <noscript><p class="dash-status is-error">Энэ дашбоард JavaScript шаарддаг.</p></noscript>
     <div class="ub" id="ub">
       <header class="ub-head" id="ub-head">
-        <div class="ub-userbar"><span class="ub-user" id="ub-user"></span><button type="button" class="ub-btn ub-btn-ghost" id="ub-logout">Гарах</button></div>
+        <div class="ub-userbar"><a class="ub-pts" id="ub-pts" href="/me#me-points" data-for="member" hidden></a><span class="ub-user" id="ub-user"></span><button type="button" class="ub-btn ub-btn-ghost" id="ub-logout">Гарах</button></div>
         <div class="ub-title-row"><img class="ub-logo" src="logo.png?v=20261120-1" alt="SDS лого" width="60" height="60"><h1 class="ub-title">Улаанбаатар хотын хүн ам, гишүүнчлэл</h1></div>
       </header>
 
