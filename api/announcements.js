@@ -34,7 +34,7 @@ const all = listAnnouncements;
 module.exports = async function handler(req, res) {
   const admin = await G.adminUser(req);
   if (req.method === 'GET') {
-    if (!admin && !(await G.memberUser(req))) return send(res, 401, { error: 'login_required' });
+    if (!admin && !(await G.memberUser(req))) return G.deny(req, res);
     if (!storeConfigured()) return send(res, 200, { items: [], storage: false });
     try {
       const items = (await all()).map(({ id, title, body, date, time, place, t, u }) => ({ id, title, body, date, time, place, t, u: u || null }));
@@ -42,7 +42,7 @@ module.exports = async function handler(req, res) {
     } catch (e) { return send(res, 502, { error: 'store_error' }); }
   }
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'method' }); }
-  if (!admin) return send(res, 401, { error: 'login_required' });
+  if (!admin) return G.deny(req, res);
   if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
   if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });

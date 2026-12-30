@@ -105,6 +105,11 @@
       const r = await post('/api/auth', { action: 'login', username: user.value.trim(), password: pass.value, otp: needOtp ? otp.value.replace(/\s/g, '') : undefined });
       if (r.ok) { location.replace(nextUrl()); return; }
       const data = await r.json().catch(() => ({}));
+      if (data.error === 'otp_required') {
+        document.getElementById('lg-otp-f').hidden = false;
+        msg.textContent = 'Энэ бүртгэлд 2 шатлалт нэвтрэлт асаалттай. Google Authenticator дээрх 6 оронтой кодоо оруулна уу.';
+        btn.disabled = false; otp.focus(); return;
+      }
       msg.textContent = data.error === 'wrong_credentials' ? (needOtp ? 'Нэвтрэх нэр, нууц үг эсвэл баталгаажуулах код буруу байна.' : 'Нэвтрэх нэр эсвэл нууц үг буруу байна.')
         : data.error === 'rate_limited' ? 'Хэт олон буруу оролдлого хийсэн тул түр хаалаа. 15 минутын дараа дахин оролдоно уу.'
         : data.error === 'not_configured' ? 'Сервер тохируулагдаагүй байна (AUTH_USERNAME, AUTH_PASSWORD).' : 'Нэвтэрч чадсангүй. Дахин оролдоно уу.';

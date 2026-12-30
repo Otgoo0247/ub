@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="css/admin-app.css?v=20261230-6">
   <link rel="stylesheet" href="css/person-form.css?v=20261230-6">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
-  <script src="js/dash-runtime.js?v=20261229-4" defer></script>
+  <script src="js/dash-runtime.js?v=20261230-8" defer></script>
   <script src="js/config.js?v=20261120-25" defer></script>
   <script src="js/app.js?v=20261120-25" defer></script>
   <script src="js/members.js?v=20261120-25" defer></script>
@@ -32,7 +32,7 @@
   <script src="js/xlsx-lite.js?v=20261120-25" defer></script>
   <script src="js/ann.js?v=20261120-25" defer></script>
   <script src="js/announce.js?v=20261229-1" defer></script>
-  <script src="js/session.js?v=20261229-4" defer></script>
+  <script src="js/session.js?v=20261230-8" defer></script>
   <script src="js/minimap.js?v=20261120-25" defer></script>
   <script src="js/xlsx-read.js?v=20261217-3" defer></script>
   <script src="js/leaders-clean.js?v=20261217-8" defer></script>
@@ -43,11 +43,15 @@
   <script src="js/admin.js?v=20261230-6" defer></script>
   <script src="js/admin-cal.js?v=20261230-1" defer></script>
   <script src="js/admin-survey.js?v=20261230-2" defer></script>
-  <script src="js/person-form.js?v=20261230-6" defer></script>
+  <script src="js/person-form.js?v=20261230-8" defer></script>
+  <script src="js/vendor/qrcode.js?v=1.4.4" defer></script>
+  <script src="js/qr.js?v=20261230-8" defer></script>
+  <script src="js/admin-pro.js?v=20261230-8" defer></script>
   <script src="js/admin-members.js?v=20261230-6" defer></script>
   <script src="js/report-ooxml.js?v=20261230-5" defer></script>
   <script src="js/admin-report.js?v=20261230-5" defer></script>
   <script src="js/admin-shell.js?v=20261230-6" defer></script>
+  <script src="js/pwa.js?v=20261230-8" defer></script>
 </head>
 <body data-require="admin" class="adm-body">
   <div class="ub adm adm-app" id="ub">
@@ -370,6 +374,8 @@
             <div class="adm-ctabs" role="group" aria-label="Харагдац">
               <button type="button" data-view="list" aria-pressed="true">Бүх бүртгүүлэгч <span class="adm-count" id="adm-c-list">0</span></button>
               <button type="button" data-view="group" aria-pressed="false">Урьсан хүнээр <span class="adm-count" id="adm-c-group">0</span></button>
+              <button type="button" data-view="dup" aria-pressed="false">Давхардсан байж магадгүй <span class="adm-count" id="adm-c-dup">0</span></button>
+              <button type="button" data-view="trash" aria-pressed="false">Устгасан <span class="adm-count" id="adm-c-trash">0</span></button>
             </div>
             <div class="adm-filters">
               <label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="adm-q" placeholder="Нэр, утас, урьсан хүн, код хайх"></label>

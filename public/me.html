@@ -13,15 +13,18 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#E3262C">
   <link rel="stylesheet" href="/css/tokens.css?v=20261229-5">
-  <link rel="stylesheet" href="/css/me.css?v=20261230-6">
+  <link rel="stylesheet" href="/css/me.css?v=20261230-8">
   <link rel="stylesheet" href="/css/person-form.css?v=20261230-6">
   <link rel="stylesheet" href="/css/tree.css?v=20261120-25">
   <link rel="stylesheet" href="/css/ann.css?v=20261120-13">
   <script src="/js/d3.min.js?v=20261120-25" defer></script>
   <script src="/js/tree.js?v=20261120-25" defer></script>
   <script src="/js/ann.js?v=20261120-25" defer></script>
+  <script src="/js/vendor/qrcode.js?v=1.4.4" defer></script>
+  <script src="/js/qr.js?v=20261230-8" defer></script>
+  <script src="/js/pwa.js?v=20261230-8" defer></script>
   <script src="/js/person-form.js?v=20261230-6" defer></script>
-  <script src="/js/me.js?v=20261230-6" defer></script>
+  <script src="/js/me.js?v=20261230-8" defer></script>
 </head>
 <body>
   <main class="me">
@@ -31,6 +34,7 @@
     </header>
     <p class="me-welcome" id="me-welcome" role="status" hidden></p>
     <p class="me-note" id="me-status">Ачаалж байна…</p>
+    <div class="me-remind" id="me-remind" hidden></div>
 
     <section class="me-card" id="me-profile" hidden>
       <p class="me-eyebrow">Миний мэдээлэл</p>
@@ -62,6 +66,18 @@
         <input class="me-link" id="me-link" type="text" readonly aria-label="Урилгын холбоос">
         <button type="button" class="me-btn is-brand" id="me-copy-link">Холбоос хуулах</button>
       </div>
+      <div class="me-qr" id="me-qr">
+        <div class="me-qr-img" id="me-qr-img"></div>
+        <div class="me-qr-tx">
+          <b>QR кодоор урих</b>
+          <p class="me-hint">Хүн утасныхаа камераар уншуулахад урилгын хуудас шууд нээгдэнэ. Арга хэмжээн дээр дэлгэцээ үзүүлэх эсвэл зургийг нь хэвлэж болно.</p>
+          <div class="me-row"><button type="button" class="me-btn" id="me-qr-dl">QR зураг татах</button><button type="button" class="me-btn" id="me-share" hidden>Хуваалцах</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="me-card me-install" id="ub-install" hidden>
+      <div><h2 class="me-h2">Утсандаа апп болгон суулгах</h2><p class="me-hint ub-install-hint">Нүүр дэлгэцээс нэг товшилтоор нээнэ.</p></div>
+      <button type="button" class="me-btn is-brand" hidden>Суулгах</button>
     </section>
 
     <section class="me-card" id="me-people" hidden>

@@ -46,7 +46,7 @@ async function all() {
 }
 
 module.exports = async function handler(req, res) {
-  if (!(await G.adminUser(req))) return send(res, 401, { error: 'login_required' });
+  if (!(await G.adminUser(req))) return G.deny(req, res);
   if (req.method === 'GET') {
     if (!storeConfigured()) return send(res, 200, { items: [], storage: false });
     try { return send(res, 200, { items: await all(), storage: true }); } catch (e) { return send(res, 502, { error: 'store_error' }); }

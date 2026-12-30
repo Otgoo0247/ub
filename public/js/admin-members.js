@@ -9,7 +9,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const int = (v) => Number(v || 0).toLocaleString('en-US');
   const ICON = () => (window.UBAdmUI ? window.UBAdmUI.ICON : {});
-  const S = { items: null, deleted: [], tab: 'live', q: '', dist: '', limit: 200, loading: null };
+  const S = { items: null, deleted: [], tab: 'live', q: '', dist: '', limit: 200, loading: null, sel: new Set() };
   const p2 = (n) => String(n).padStart(2, '0');
   const fmt = (iso) => { const d = new Date(iso); return iso && !Number.isNaN(d.getTime()) ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}` : '—'; };
   const norm = (c) => String(c || '').toUpperCase().replace(/[\s-]/g, '');
@@ -71,6 +71,13 @@
     if (!list.length) { body.replaceChildren(el('p', 'adm-empty adm-pad', S.tab === 'del' ? 'Устгасан гишүүн алга.' : 'Шүүлтэд тохирох гишүүн алга.')); return; }
     const wrap = el('div', 'ub-tablewrap adm-wrap'), t = el('table', 'ub-table adm-table');
     const hr = el('tr');
+    const live = S.tab !== 'del', vis = list.slice(0, S.limit).filter((m) => m.i);
+    if (live) {
+      const all = el('input'); all.type = 'checkbox'; all.className = 'adm-chk'; all.setAttribute('aria-label', 'Харагдаж буй бүгдийг сонгох');
+      all.checked = vis.length > 0 && vis.every((m) => S.sel.has(m.i));
+      all.addEventListener('change', () => { vis.forEach((m) => (all.checked ? S.sel.add(m.i) : S.sel.delete(m.i))); render(); });
+      const th0 = el('th', 'adm-chkc'); th0.scope = 'col'; th0.append(all); hr.append(th0);
+    }
     [['№', 'n'], ['Нэр'], ['Хүйс'], ['Нас', 'n'], ['Дүүрэг, хороо'], ['Үүр'], ['Төлөв'], ['Урилгын код'], [S.tab === 'del' ? 'Устгасан' : 'Зассан'], ['Үйлдэл', 'r pf-actc']]
       .forEach(([h, c]) => { const th = el('th', c || null, h); th.scope = 'col'; hr.append(th); });
     const thead = el('thead'); thead.append(hr);
@@ -80,8 +87,12 @@
       const when = S.tab === 'del' ? m.deletedAt : m.edited;
       const act = el('td', 'r pf-actc'), w = el('span', 'pf-acts');
       if (S.tab === 'del') { const b = el('button', 'adm-rowbtn', 'Сэргээх'); b.type = 'button'; b.addEventListener('click', () => restore(m, b)); w.append(b); }
-      else if (m.i) { const e = ib('edit', `${m.n} — засах`); e.addEventListener('click', () => edit(m)); const d = ib('trash', `${m.n} — устгах`, 'is-del'); d.addEventListener('click', () => del(m, d)); w.append(e, d); }
+      else if (m.i) {
+        const h = ib('history', `${m.n} — засварын түүх`); h.addEventListener('click', () => window.UBAdmin.showHistory('member', m.i, m.n));
+        const e = ib('edit', `${m.n} — засах`); e.addEventListener('click', () => edit(m)); const d = ib('trash', `${m.n} — устгах`, 'is-del'); d.addEventListener('click', () => del(m, d)); w.append(h, e, d);
+      }
       act.append(w);
+      if (live) { const c0 = el('td', 'adm-chkc'); if (m.i) { const cb = el('input'); cb.type = 'checkbox'; cb.className = 'adm-chk'; cb.checked = S.sel.has(m.i); cb.setAttribute('aria-label', `${m.n} — сонгох`); cb.addEventListener('change', () => { if (cb.checked) S.sel.add(m.i); else S.sel.delete(m.i); render(); }); c0.append(cb); } tr.append(c0); }
       tr.append(el('td', 'n', String(i + 1)), el('td', 'adm-name', m.n), el('td', null, m.g || '—'), el('td', 'n', m.a == null ? '—' : String(m.a)),
         el('td', null, [m.dist, m.kh].filter(Boolean).join(', ') || '—'), el('td', null, m.u || '—'), el('td', null, m.s || '—'),
         el('td', 'adm-mono', m.i || '—'), el('td', 'adm-date', fmt(when)), act);
@@ -89,8 +100,34 @@
     });
     t.append(thead, tb); wrap.append(t);
     const out = [wrap];
+    if (live && S.sel.size) out.unshift(bulkBar());
     if (list.length > S.limit) { const more = el('button', 'ann-all', `Дахиад харуулах (${int(list.length - S.limit)} үлдсэн)`); more.type = 'button'; more.addEventListener('click', () => { S.limit += 200; render(); }); out.push(more); }
     body.replaceChildren(...out);
+  }
+
+  function bulkBar() {
+    const n = S.sel.size, bar = el('div', 'adm-bulk'); bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Сонгосон гишүүд');
+    bar.append(el('b', null, `${int(n)} сонгосон`));
+    const set = (key, label) => {
+      const b = el('button', 'adm-btn', `${label} өөрчлөх`); b.type = 'button';
+      b.addEventListener('click', async () => {
+        const inp = el('input'); inp.type = 'text'; inp.maxLength = 40; inp.autocomplete = 'off';
+        const f = el('label', 'pf-field is-wide'); f.append(el('span', null, `Шинэ ${label.toLowerCase()} (хоосон бол арилгана)`), inp);
+        const ok = await window.UBAdminPro.dialog({ title: `${int(n)} гишүүний ${label.toLowerCase()} өөрчлөх`, body: [f], ok: 'Хадгалах',
+          submit: async () => { const r = await post({ action: 'bulk_update', codes: [...S.sel], fields: { [key]: inp.value } }); return r.ok ? r : { error: 'Хадгалж чадсангүй.' }; } });
+        if (ok) { S.sel.clear(); load(true); }
+      });
+      return b;
+    };
+    const del2 = el('button', 'adm-btn pro-btn-danger', 'Устгах'); del2.type = 'button';
+    del2.addEventListener('click', async () => {
+      if (!(await window.UBPersonForm.confirm({ title: `${int(n)} гишүүнийг устгах уу?`, text: 'Урилгын код, нэвтрэх эрх нь хүчингүй болно. «Устгасан» хэсгээс сэргээж болно.', ok: 'Устгах', danger: true }))) return;
+      del2.disabled = true; const r = await post({ action: 'bulk_delete', codes: [...S.sel] });
+      if (r.ok) { S.sel.clear(); load(true); refreshPeople(); } else { del2.disabled = false; alert('Устгаж чадсангүй.'); }
+    });
+    const cl = el('button', 'adm-ghostbtn', 'Сонголтыг цуцлах'); cl.type = 'button'; cl.addEventListener('click', () => { S.sel.clear(); render(); });
+    bar.append(set('s', 'Төлөв'), set('u', 'Үүр'), del2, cl);
+    return bar;
   }
 
   let qt = 0;

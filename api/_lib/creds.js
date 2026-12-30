@@ -1,8 +1,10 @@
 /*
  * Гишүүдийн нэвтрэх эрх (нэвтрэх нэр + санамсаргүй нууц үг) — Upstash Redis.
  *   ubcred:v1:user  hash  нэвтрэх нэр → урилгын код (10 тэмдэгт)
- *   ubcred:v1:code  hash  урилгын код → шифрлэсэн { u, pw, t }
- * Нууц үгийг MEMBERS_KEY-ээр шифрлэж хадгалдаг тул админ дахин харж, гишүүдэд тарааж болно.
+ *   ubcred:v1:code  hash  урилгын код → шифрлэсэн { u, h, s, t }
+ * Нууц үгийг буцааж тайлах боломжгүй hash болгон хадгална: scrypt(HMAC(pepper, нууц үг), давс). pepper нь MEMBERS_KEY-ээс
+ * гаргасан тул Redis-ийн хуулбар алдагдсан ч түлхүүргүйгээр таах боломжгүй. Шинэ нууц үгийг зөвхөн үүсгэх/шинэчлэх үед НЭГ УДАА буцаана.
+ * Хуучин хувилбарын { u, pw } бичлэг нэвтрэх үед автоматаар hash болно; эсвэл админ «hash_all»-аар бүгдийг нэг дор хөрвүүлнэ.
  */
 const crypto = require('crypto');
 const { pipeline, seal, open } = require('./store');
@@ -24,6 +26,13 @@ function randomPassword(n = 8) {
   return s;
 }
 const normUser = (u) => String(u || '').trim().toLowerCase();
+const pepper = () => crypto.createHmac('sha256', Buffer.from((process.env.MEMBERS_KEY || '').trim(), 'hex')).update('ubdash-cred-pepper-v1').digest();
+function hashCred(pw, salt) {
+  const s = salt || crypto.randomBytes(12).toString('base64');
+  const pre = crypto.createHmac('sha256', pepper()).update(String(pw).trim()).digest();
+  return { h: crypto.scryptSync(pre, s, 24, { N: 1024, r: 8, p: 1 }).toString('base64'), s };
+}
+const eqB64 = (a, b) => { const x = Buffer.from(String(a), 'base64'), y = Buffer.from(String(b), 'base64'); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const eq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 
 async function getCred(code) {
@@ -37,13 +46,14 @@ async function allCreds() {
   return out;
 }
 
-/* Олон хүнд нэг дор эрх үүсгэнэ: people = [{ code, given }]. Аль хэдийн эрхтэйг алгасна. Буцаах: үүсгэсэн тоо */
+/* Олон хүнд нэг дор эрх үүсгэнэ: people = [{ code, given }]. Аль хэдийн эрхтэйг алгасна.
+   Буцаах: [{ code, u, pw }] — шинээр үүсгэсэн нууц үгс (энэ мөчид л мэдэгдэнэ) */
 async function ensureMany(people) {
-  if (!people.length) return 0;
+  if (!people.length) return [];
   const [existing, flatUsers] = await pipeline([['HKEYS', K.code], ['HKEYS', K.user]]);
   const have = new Set(existing || []), taken = new Set(flatUsers || []);
   let todo = people.filter((p) => !have.has(p.code));
-  let made = 0;
+  const issued = [];
   for (let round = 0; round < 4 && todo.length; round += 1) {
     const plan = todo.map((p) => {
       let u = makeUsername(p.given);
@@ -54,11 +64,11 @@ async function ensureMany(people) {
     const res = await pipeline(plan.map((p) => ['HSETNX', K.user, p.u, p.code]));
     const ok = plan.filter((p, i) => Number(res[i]) === 1);
     const t = new Date().toISOString();
-    if (ok.length) await pipeline(ok.map((p) => ['HSETNX', K.code, p.code, seal({ u: p.u, pw: p.pw, t })]));
-    made += ok.length;
+    if (ok.length) await pipeline(ok.map((p) => ['HSETNX', K.code, p.code, seal({ u: p.u, ...hashCred(p.pw), t })]));
+    ok.forEach((p) => issued.push({ code: p.code, u: p.u, pw: p.pw }));
     todo = plan.filter((p, i) => Number(res[i]) !== 1);
   }
-  return made;
+  return issued;
 }
 async function ensureCred(code, given) {
   const have = await getCred(code);
@@ -70,9 +80,17 @@ async function ensureCred(code, given) {
 async function resetPassword(code, given) {
   const have = await getCred(code);
   if (!have) return ensureCred(code, given);
-  const rec = { u: have.u, pw: randomPassword(), t: new Date().toISOString() };
+  const pw = randomPassword();
+  const rec = { u: have.u, ...hashCred(pw), t: new Date().toISOString() };
   await pipeline([['HSET', K.code, code, seal(rec)]]);
-  return rec;
+  return { u: rec.u, pw, t: rec.t };
+}
+/* Хуучин (тайлж болох) нууц үгтэй бичлэгүүдийг hash болгоно. Буцаах: хөрвүүлсэн тоо */
+async function hashAll() {
+  const all = await allCreds(), cmds = [];
+  all.forEach((c, code) => { if (c.pw && !c.h) { const { pw, ...rest } = c; cmds.push(['HSET', K.code, code, seal({ ...rest, ...hashCred(pw) })]); } });
+  for (let i = 0; i < cmds.length; i += 200) await pipeline(cmds.slice(i, i + 200));
+  return cmds.length;
 }
 /* Нэвтрэх: нэр + нууц үг → урилгын код эсвэл null */
 async function verify(username, password) {
@@ -81,7 +99,15 @@ async function verify(username, password) {
   const [code] = await pipeline([['HGET', K.user, u]]);
   if (!code) { eq(password, 'x'); return null; }
   const c = await getCred(code);
-  return c && c.u === u && eq(String(password).trim(), c.pw) ? code : null;
+  if (!c || c.u !== u) return null;
+  if (c.h) return eqB64(hashCred(password, c.s).h, c.h) ? code : null;
+  if (c.pw && eq(String(password).trim(), c.pw)) {
+    // Хуучин бичлэг — зөв нэвтэрсэн тул hash болгоно
+    const { pw, ...rest } = c;
+    await pipeline([['HSET', K.code, code, seal({ ...rest, ...hashCred(pw) })]]).catch(() => {});
+    return code;
+  }
+  return null;
 }
 
-module.exports = { getCred, allCreds, ensureMany, ensureCred, resetPassword, verify, normUser };
+module.exports = { getCred, allCreds, ensureMany, ensureCred, resetPassword, verify, normUser, hashAll };

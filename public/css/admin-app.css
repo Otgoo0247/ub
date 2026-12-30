@@ -772,3 +772,79 @@ body.adm-body{
 .rep-fig figcaption{font-size:12.5px;font-weight:600;color:var(--a-muted);padding:0 6px 2px}
 .rep-rawh{margin:0 0 14px}
 .rep-rawh .adm-note{margin:4px 0 0}
+
+/* ---------- Админ хэрэглэгчид, нөөц, зургийн хугацаа (js/admin-pro.js) ---------- */
+.pro-cards{display:flex;flex-direction:column;gap:18px;margin-bottom:18px}
+.pro-card .adm-cardhead{margin-bottom:12px}
+.pro-legend{margin:12px 0 0}
+.pro-status{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--a-green-ink)}
+.pro-status.is-warn{color:#B45309}
+.pro-groups{margin-top:10px}
+.pro-glist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 18px}
+.pro-glist li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:var(--a-head);font-size:14px}
+.pro-danger{margin-top:18px;padding-top:16px;border-top:1px dashed var(--a-line)}
+.pro-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.pro-btn-danger{color:#BE123C;border-color:#F3B4C2}
+.pro-btn-danger:hover{background:#FFF1F4;border-color:#BE123C}
+.pro-secret{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--a-head);border:1px solid var(--a-line2)}
+.pro-secret span{font-size:13px;font-weight:700;color:var(--a-muted)}
+.pro-secret code{flex:1;font-size:17px;font-weight:700;letter-spacing:.04em;word-break:break-all}
+.pro-totp{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:center}
+.pro-totp code{display:inline-block;margin-top:6px;font-size:14px;font-weight:700;letter-spacing:.06em;word-break:break-all}
+@media (max-width:520px){.pro-totp{grid-template-columns:minmax(0,1fr)}}
+.ub-qr{display:block;width:100%;max-width:220px;height:auto;border-radius:10px;border:1px solid var(--a-line2)}
+.pro-check{flex-direction:row !important;align-items:center;gap:10px !important;font-size:14px !important;color:var(--a-ink) !important}
+.pro-check input{width:18px !important;height:18px !important;padding:0 !important;flex:none}
+/* Засварын түүх */
+.pro-hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}
+.pro-hist>li{padding:10px 12px;border-radius:12px;background:var(--a-head);font-size:14px}
+.pro-hist-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px}
+.pro-hist ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pro-hist-k{display:inline-block;min-width:118px;font-weight:700;color:var(--a-muted)}
+.pro-hist del{color:#9F1239;background:#FFF1F4;text-decoration:line-through;padding:0 4px;border-radius:4px}
+.pro-hist ins{color:#166534;background:#F0FDF4;text-decoration:none;padding:0 4px;border-radius:4px}
+/* Олноор сонгох */
+.adm-chkc{width:40px;text-align:center}
+.adm-chk{width:18px;height:18px;margin:0;accent-color:var(--a-acc);cursor:pointer}
+.adm-bulk{position:sticky;top:64px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--a-acc-soft);border:1px solid color-mix(in oklab,var(--a-acc) 30%,transparent)}
+.adm-bulk b{margin-right:auto;font-size:14.5px}
+.adm-bulk .adm-btn{height:38px;margin:0}
+.adm-table tr.adm-dup.g0 td{background:color-mix(in oklab,#F59E0B 7%,var(--a-card))}
+.adm-table tr.adm-dup.g1 td{background:color-mix(in oklab,#3B82F6 6%,var(--a-card))}
+/* Нэвтрэх эрх: нэг удаагийн нууц үг */
+.cred-note{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.cred-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;border-radius:14px;background:#FFFBEB;border:1px solid #FDE68A}
+.cred-banner p{margin:0;flex:1 1 340px;font-size:14px;line-height:1.45}
+.cred-banner.is-fresh{background:var(--a-acc-soft);border-color:color-mix(in oklab,var(--a-acc) 30%,transparent)}
+.cred-banner .adm-btn{margin:0}
+.cred-new{margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--a-acc);color:#fff;font-size:11px;font-weight:800}
+.cred-hashed{font-size:12.5px}
+.att-photo.is-gone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--a-head);color:var(--a-muted);font-size:13px;font-weight:700;text-align:center}
+.att-photo.is-gone small{font-weight:500}
+/* Эрхийн түвшин: «Зөвхөн харах» — засварын товчнуудыг нууна (сервер ч мөн хориглоно) */
+html[data-arole="viewer"] .pf-ib:not([aria-label*="түүх"]),html[data-arole="viewer"] .adm-chkc,html[data-arole="viewer"] .adm-bulk,html[data-arole="viewer"] #cred-gen,html[data-arole="viewer"] .cred-btn,
+html[data-arole="viewer"] #adm-fb-save,html[data-arole="viewer"] #sec-revoke,html[data-arole="viewer"] .adm-rowbtn,html[data-arole="viewer"] .cred-banner .adm-btn:not(.is-primary),
+html[data-arole="events"] #sec-revoke,html[data-arole="events"] #adm-fb-save{display:none !important}
+.pro-toast{position:fixed;left:50%;bottom:24px;z-index:100;max-width:min(560px,calc(100vw - 32px));transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 18px;border-radius:14px;background:#1F2330;color:#fff;font-size:14.5px;font-weight:600;box-shadow:0 18px 40px -16px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
+.pro-toast.is-on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.pro-toast{transition:none}}
+.pro-sel{height:36px;min-width:170px;font-size:14px}
+.pro-tog{appearance:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--a-line);background:var(--a-card);font:inherit;font-size:12.5px;font-weight:800;color:var(--a-muted);cursor:pointer;white-space:nowrap}
+.pro-tog.is-on{background:#ECFDF3;border-color:#A6E3BF;color:#166534}
+.pro-tog:hover{border-color:var(--a-acc)}
+.pro-tog:focus-visible{outline:2px solid var(--a-acc);outline-offset:2px}
+.pro-secret code{font-size:18px}
+/* Бүсийн админ */
+.pro-regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:0 0 14px}
+.pro-reg{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border:1px dashed var(--a-line);background:var(--a-card)}
+.pro-reg b{font-size:13.5px}
+.pro-reg small{font-size:12.5px;color:var(--a-muted)}
+.pro-reg.is-set{border-style:solid;border-color:#A6E3BF;background:#F3FCF6}
+.pro-reg.is-set small{color:#166534;font-weight:700}
+.pro-scope{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;margin-right:8px;border-radius:999px;background:var(--a-acc-soft);color:var(--a-acc2,#B91C1C);font-size:13px;font-weight:800;white-space:nowrap}
+.pro-scope::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--a-acc)}
+/* Бүсийн админ ба «Зөвхөн харах»: нийтлэг зарлал, хуанли, судалгааг зөвхөн харна */
+html[data-arole="region"] #sv-new,html[data-arole="viewer"] #sv-new,html[data-arole="region"] [data-page="sudalgaa"] .adm-btn.is-primary,html[data-arole="viewer"] [data-page="sudalgaa"] .adm-btn.is-primary,
+html[data-arole="region"] [data-page="khuanli"] .adm-btn.is-primary,html[data-arole="viewer"] [data-page="khuanli"] .adm-btn.is-primary,
+html[data-arole="region"] #adm-ann-box .ann-form,html[data-arole="viewer"] #adm-ann-box .ann-form,
+html[data-arole="region"] #sec-revoke,html[data-arole="region"] #adm-fb-save,html[data-arole="region"] .ag-upload,html[data-arole="viewer"] .ag-upload,html[data-arole="region"] #ag-clear,html[data-arole="viewer"] #ag-clear{display:none !important}

@@ -18,7 +18,9 @@
     // Админ бүх зүйлийг /admin дотроос харна (дашбоард «Хүн ам, гишүүнчлэл» хуудсанд) — давхар харагдацгүй
     if (role === 'admin' && !needAdmin) { location.replace(`/admin${location.search.replace(/([?&])as=admin(&|$)/, '$1').replace(/[?&]$/, '')}#hunam`); return; }
     document.documentElement.dataset.role = role;
-    if (nameEl) nameEl.textContent = role === 'admin' ? s.admin.user : s.member.user;
+    if (role === 'admin' && s.admin.role) document.documentElement.dataset.arole = s.admin.role;
+    if (nameEl) nameEl.textContent = role === 'admin' ? (s.admin.role && s.admin.role !== 'owner' && s.admin.name ? s.admin.name : s.admin.user) : s.member.user;
+    window.UBSession = s;
     document.dispatchEvent(new CustomEvent('ub:role', { detail: { role, session: s } }));
   }).catch(() => {});
   const out = document.getElementById('ub-logout');

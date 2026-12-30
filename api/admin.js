@@ -14,6 +14,8 @@ const H = {
   leaders: require('./_fn/leaders'),
   settings: require('./_fn/settings'),
   tasks: require('./_fn/tasks'),
+  admins: require('./_fn/admins'),
+  backup: require('./_fn/backup'),
 };
 
 module.exports = async function handler(req, res) {

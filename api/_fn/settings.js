@@ -2,21 +2,23 @@
  * /api/settings — сайтын тохиргоо (зөвхөн админ). Одоогоор: Facebook группын холбоос.
  *   GET                                        → { fbUrl, fbText }
  *   POST {action:'set', fbUrl, fbText}         — хадгална (fbUrl хоосон бол устгана)
+ *   POST {action:'photo_days', days}           — ирцийн зургийг хэдэн хоног хадгалах (0 = хугацаагүй, 30/60/90/180/365)
  * Гишүүдэд /api/me-ээр (урилгаар бүртгүүлэгчдийн /me хуудсанд) хүрнэ.
  */
 const { send, readJson, sessionInfo } = require('../_lib/session');
 const G = require('../_lib/guard');
 const { storeConfigured, pipeline } = require('../_lib/store');
-const { CFG_KEY, readGroup, cleanFbUrl } = require('../_lib/settings');
+const { CFG_KEY, readGroup, cleanFbUrl, PHOTO_DAYS } = require('../_lib/settings');
 
 module.exports = async function handler(req, res) {
-  if (!(await G.adminUser(req))) return send(res, 401, { error: 'login_required' });
+  if (!(await G.adminUser(req))) return G.deny(req, res);
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
   try {
     if (req.method === 'GET') {
       if (new URL(req.url, 'http://x').searchParams.get('audit') === '1') {
         const s = sessionInfo(req);
-        return send(res, 200, { items: await G.auditList(200), totp: G.totpEnabled(), session: s ? { iat: s.iat, exp: s.exp } : null, ip: G.ipOf(req) });
+        const me = req.ubAdmin, all = await G.auditList(200);
+        return send(res, 200, { items: me && me.role === 'region' ? all.filter((x) => x.u === me.user) : all, totp: G.totpEnabled(), session: s ? { iat: s.iat, exp: s.exp } : null, ip: G.ipOf(req) });
       }
       return send(res, 200, await readGroup());
     }
@@ -24,6 +26,13 @@ module.exports = async function handler(req, res) {
     if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
     if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
     const b = await readJson(req);
+    if (b.action === 'photo_days') {
+      const d = Number(b.days);
+      if (!PHOTO_DAYS.includes(d)) return send(res, 400, { error: 'days' });
+      await pipeline([['HSET', CFG_KEY, 'photoDays', String(d)]]);
+      await G.audit(req, 'settings_photo_days', d ? `${d} хоног` : 'хугацаагүй');
+      return send(res, 200, { ok: true, photoDays: d });
+    }
     if (b.action !== 'set') return send(res, 400, { error: 'action' });
     const raw = String(b.fbUrl || '').trim();
     const text = String(b.fbText || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 200);

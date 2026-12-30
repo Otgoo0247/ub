@@ -23,11 +23,13 @@ const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/adm
   /^\/me\/?$/, /^\/me\.html$/, /^\/js\/me\.js$/, /^\/css\/me\.css$/, /^\/api\/me\/?$/,
   // Урьсан хүний мэдээлэл засах цонх (/me ба админ хуваалцана; өгөгдөлгүй)
   /^\/js\/person-form\.js$/, /^\/css\/person-form\.css$/,
+  // PWA (service worker, сүлжээгүй хуудас) ба урилгын QR — өгөгдөлгүй статик файлууд
+  /^\/sw\.js$/, /^\/offline\.html$/, /^\/js\/pwa\.js$/, /^\/js\/qr\.js$/, /^\/js\/vendor\/qrcode\.js$/,
   // Урилгын мод (/me-д): өгөгдөлгүй сан, загвар
   // Үйл ажиллагааны зарлал: GET — админ эсвэл гишүүний сешн, POST — зөвхөн админ (функц өөрөө шалгана)
   /^\/api\/announcements\/?$/, /^\/js\/ann\.js$/, /^\/css\/ann\.css$/,
   /^\/js\/tree\.js$/, /^\/js\/d3\.min\.js$/, /^\/css\/tree\.css$/];
-const ADMIN_ONLY = [/^\/admin\/?$/, /^\/admin\.html$/, /^\/api\/settings\/?$/, /^\/api\/credentials\/?$/, /^\/api\/leaders\/?$/, /^\/api\/members\/?$/, /^\/api\/registrations\/?$/, /^\/api\/tasks\/?$/, /^\/api\/admin\/?$/];
+const ADMIN_ONLY = [/^\/admin\/?$/, /^\/admin\.html$/, /^\/api\/settings\/?$/, /^\/api\/credentials\/?$/, /^\/api\/leaders\/?$/, /^\/api\/members\/?$/, /^\/api\/registrations\/?$/, /^\/api\/tasks\/?$/, /^\/api\/admins\/?$/, /^\/api\/backup\/?$/, /^\/api\/admin\/?$/];
 const MCOOKIE = 'ub_member';
 // Намын гишүүнд ч хаалттай өгөгдөл (зөвхөн админ): гишүүдийн бүтцийн задаргаа, сар бүрийн шинэ гишүүд
 const MEMBER_DENY = [/^\/data\/members_(scope|monthly)\.csv$/];

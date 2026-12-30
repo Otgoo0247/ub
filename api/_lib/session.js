@@ -44,12 +44,13 @@ function sessionInfo(req, cfg = config()) {
   if (v !== 'v1' || !u || !/^\d+$/.test(exp || '') || Number(exp) < Date.now() / 1000 || Number(exp) > Date.now() / 1000 + SESSION_SEC + 60 || !m) return null;
   if (!sameText(m, mac(cfg.key, `v1.${u}.${exp}`))) return null;
   const user = Buffer.from(u, 'base64url').toString('utf8');
-  return user === cfg.user ? { user, exp: Number(exp), iat: Number(exp) - SESSION_SEC } : null;
+  // Нэр нь эзэмшигч (AUTH_USERNAME) эсвэл ubadm:v1:users-ийн админ — идэвхтэй эсэх, эрхийг guard.adminInfo шалгана
+  return user ? { user, exp: Number(exp), iat: Number(exp) - SESSION_SEC } : null;
 }
 const sessionUser = (req, cfg) => { const s = sessionInfo(req, cfg); return s ? s.user : null; };
-function setSession(req, res, cfg) {
+function setSession(req, res, cfg, user) {
   const exp = Math.floor(Date.now() / 1000) + SESSION_SEC;
-  const payload = `v1.${Buffer.from(cfg.user).toString('base64url')}.${exp}`;
+  const payload = `v1.${Buffer.from(user || cfg.user).toString('base64url')}.${exp}`;
   writeCookie(req, res, `${payload}.${mac(cfg.key, payload)}`, SESSION_SEC);
   setRole(req, res, 'admin', SESSION_SEC);
 }

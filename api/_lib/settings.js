@@ -31,11 +31,14 @@ function cleanFbProfile(raw) {
   return u.toString().slice(0, 300);
 }
 
+const PHOTO_DAYS = [0, 30, 60, 90, 180, 365]; // 0 — хугацаагүй хадгална
+const PHOTO_DEFAULT = 90;
 async function readGroup() {
-  if (!storeConfigured()) return { fbUrl: '', fbText: '' };
-  const [vals] = await pipeline([['HMGET', CFG_KEY, 'fbUrl', 'fbText']]);
-  const [fbUrl, fbText] = vals || [];
-  return { fbUrl: cleanFbUrl(fbUrl) || '', fbText: fbText || '' };
+  if (!storeConfigured()) return { fbUrl: '', fbText: '', photoDays: PHOTO_DEFAULT };
+  const [vals] = await pipeline([['HMGET', CFG_KEY, 'fbUrl', 'fbText', 'photoDays']]);
+  const [fbUrl, fbText, pd] = vals || [];
+  const photoDays = pd == null || pd === '' || !PHOTO_DAYS.includes(Number(pd)) ? PHOTO_DEFAULT : Number(pd);
+  return { fbUrl: cleanFbUrl(fbUrl) || '', fbText: fbText || '', photoDays };
 }
 
-module.exports = { CFG_KEY, cleanFbUrl, cleanFbProfile, readGroup };
+module.exports = { CFG_KEY, cleanFbUrl, cleanFbProfile, readGroup, PHOTO_DAYS, PHOTO_DEFAULT };

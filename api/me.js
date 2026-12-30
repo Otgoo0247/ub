@@ -21,6 +21,7 @@ const { readGroup, cleanFbProfile } = require('./_lib/settings');
 const { verify, ensureCred, normUser } = require('./_lib/creds');
 const { editFields } = require('./_lib/regfields');
 const { allRegs, updateReg } = require('./_lib/regedit');
+const { addHist, diff, REG_FIELDS } = require('./_lib/hist');
 /* Урьсан хүний нууц ID: түүний нэвтрэх кодыг (код + утас = нэвтрэлт) урьсан хүнд ил гаргахгүйн тулд HMAC */
 const eidOf = (own) => crypto.createHmac('sha256', Buffer.from((process.env.MEMBERS_KEY || '').trim(), 'hex')).update(`ubdash-eid|${normalizeInvite(own)}`).digest('hex').slice(0, 24);
 const givenOf = (p) => (p.kind === 'member' ? String(p.m.n).trim().split(/\s+/).pop() : p.r.first);
@@ -150,6 +151,8 @@ async function editInvitee(req, res) {
     const { vals, bad } = editFields(b.fields || {}, false);
     if (bad.length) return send(res, 400, { error: 'invalid', fields: bad });
     const next = await updateReg(hit, vals, 'inviter');
+    req.ubActor = `урьсан ${fmtInvite(c)}`;
+    await addHist(req, 'reg', normalizeInvite(hit.r.own), 'edit', `${next.last} ${next.first}`, diff(hit.r, next, REG_FIELDS));
     await G.audit(req, 'reg_edit_inv', `${next.last} ${next.first} · урьсан ${fmtInvite(c)}`);
     return send(res, 200, { ok: true, invitee: { eid: b.eid, t: next.t, last: next.last, first: next.first, dob: next.dob || null, age: age(next.dob), gender: next.gender || null, phone: next.phone, addr: next.addr, fb: next.fb || null,
       party: next.otherParty === true ? 'yes' : next.otherParty === false ? 'no' : '', partyName: next.partyName || '', edited: next.u } });

@@ -16,6 +16,8 @@
  */
 const crypto = require('crypto');
 const { send, readJson } = require('./_lib/session');
+const { scopeOf } = require('./_lib/regions');
+const { regionIndex, regionOfCode } = require('./_lib/scope');
 const G = require('./_lib/guard');
 const { storeConfigured, pipeline, seal, open } = require('./_lib/store');
 const { findByCode, fullName } = require('./_lib/people');
@@ -93,17 +95,21 @@ module.exports = async function handler(req, res) {
         return send(res, 200, { items: open1.map((s, i) => ({ id: s.id, title: s.title, desc: s.desc, n: s.questions.length, done: !!done[i] })) });
       }
       if (!id) {
-        if (!admin) return send(res, 401, { error: 'login_required' });
+        if (!admin) return G.deny(req, res);
         const list = await allSurveys();
         const counts = list.length ? await pipeline(list.map((s) => ['LLEN', RK(s.id)])) : [];
         return send(res, 200, { items: list.map((s, i) => ({ ...s, responses: Number(counts[i] || 0) })) });
       }
       const sv = await getSurvey(id);
       if (url.searchParams.get('results') === '1') {
-        if (!admin) return send(res, 401, { error: 'login_required' });
+        if (!admin) return G.deny(req, res);
         if (!sv) return send(res, 404, { error: 'not_found' });
         const [raw] = await pipeline([['LRANGE', RK(id), '0', '-1']]);
-        return send(res, 200, { survey: sv, responses: (raw || []).map(open).filter(Boolean) });
+        let responses = (raw || []).map(open).filter(Boolean);
+        const sc = scopeOf(req);
+        // Бүсийн админ: зөвхөн өөрийн бүсийн хүний (нэрээ үлдээсэн) хариулт
+        if (sc) { const idx = await regionIndex(req); responses = responses.filter((x) => x.who && regionOfCode(idx, x.who.code) === sc); }
+        return send(res, 200, { survey: sv, responses, scoped: !!sc });
       }
       if (!sv || (sv.status !== 'open' && !admin)) return send(res, 404, { error: sv && sv.status === 'closed' ? 'closed' : 'not_found' });
       let done = false;
@@ -145,7 +151,7 @@ module.exports = async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
 
-    if (!admin) return send(res, 401, { error: 'login_required' });
+    if (!admin) return G.deny(req, res);
     if (b.action === 'delete') {
       const id = okId(b.id); if (!id) return send(res, 400, { error: 'id' });
       const sv = await getSurvey(id);

@@ -61,6 +61,24 @@
     view();
   }
 
+  /* Өнөөдөр, маргааш болох арга хэмжээний сануулга (хуудасны дээд хэсэгт) */
+  function remind(data, member) {
+    const box = $('me-remind'); if (!box) return;
+    const p2 = (n) => String(n).padStart(2, '0'), ymd = (x) => `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}`;
+    const now = new Date(), today = ymd(now), tm = new Date(now); tm.setDate(tm.getDate() + 1); const tomorrow = ymd(tm);
+    const list = (data.items || []).filter((a) => a.date === today || a.date === tomorrow).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+    if (!list.length) { box.hidden = true; return; }
+    box.replaceChildren(...list.slice(0, 3).map((a) => {
+      const isToday = a.date === today, row = el('div', `me-remind-i${isToday ? ' is-today' : ''}`);
+      const tx = el('div'); tx.append(el('span', 'me-remind-when', `${isToday ? 'Өнөөдөр' : 'Маргааш'}${a.time ? ` ${a.time}` : ''}`), el('b', null, a.title));
+      if (a.place) tx.append(el('span', 'me-remind-place', a.place));
+      row.append(tx);
+      if (isToday && member) { const go = el('a', 'me-btn is-brand', 'Ирц бүртгүүлэх'); go.href = '/irts'; row.append(go); }
+      return row;
+    }));
+    box.hidden = false;
+  }
+
   function render(d) {
     const p = d.profile;
     const welcome = new URLSearchParams(location.search).get('welcome') === '1';
@@ -100,7 +118,7 @@
     // Үйл ажиллагааны зарлал — мэдээллийн доор (ann.js); зарлалгүй бол хэсэг харагдахгүй
     if (window.UBAnn) {
       const slot = el('div'); anchor.after(slot);
-      window.UBAnn.load().then((data) => { if (data) slot.replaceWith(window.UBAnn.section(data, { cls: 'in-card', empty: null })); });
+      window.UBAnn.load().then((data) => { if (data) { slot.replaceWith(window.UBAnn.section(data, { cls: 'in-card', empty: null })); remind(data, p.kind === 'member'); } });
     }
     $('me-profile').hidden = false;
 
@@ -129,6 +147,11 @@
     $('me-link').addEventListener('focus', (e) => e.target.select());
     $('me-copy-code').addEventListener('click', (e) => copy(d.code, e.currentTarget));
     $('me-copy-link').addEventListener('click', (e) => copy(link, e.currentTarget));
+    if (window.UBQR) {
+      $('me-qr-img').replaceChildren(window.UBQR.svg(link, { label: `Урилгын QR код: ${d.code}` }));
+      $('me-qr-dl').addEventListener('click', async () => { const b = await window.UBQR.png(link, 900, `Урилгын код ${d.code}`); const a = el('a'); a.href = URL.createObjectURL(b); a.download = `urilga-${d.code}.png`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); });
+      if (navigator.share) { $('me-share').hidden = false; $('me-share').addEventListener('click', () => navigator.share({ title: 'SDS-ийн урилга', text: `Миний урилгаар бүртгүүлээрэй (код ${d.code})`, url: link }).catch(() => {})); }
+    } else $('me-qr').hidden = true;
     $('me-invite').hidden = false;
 
     $('me-people-t').textContent = d.storage ? `Миний урилгаар бүртгүүлсэн: ${d.invitees.length} хүн` : 'Миний урилгаар бүртгүүлсэн';

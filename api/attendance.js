@@ -21,6 +21,9 @@ const { storeConfigured, pipeline, seal, open } = require('./_lib/store');
 const { findByCode, fullName } = require('./_lib/people');
 const { fmtInvite } = require('./_lib/members');
 const { listAnnouncements, todayUB } = require('./_lib/ann');
+const { readGroup } = require('./_lib/settings');
+const { scopeOf } = require('./_lib/regions');
+const { regionIndex, regionOfCode } = require('./_lib/scope');
 
 const K = { meta: 'ubatt:v1:meta', ph: 'ubatt:v1:ph:', done: 'ubatt:v1:done:' };
 const MAX_PHOTO = 350 * 1024; // тайлсан JPEG-ийн дээд хэмжээ
@@ -88,18 +91,37 @@ async function checkin(req, res, c) {
   return send(res, 200, { ok: true, id, t, event: ev.title });
 }
 
+/* Хадгалах хугацаа хэтэрсэн зургийг устгана (бичлэг үлдэнэ, photoGone тэмдэглэнэ). Нэг дуудлагад 300 хүртэл. */
+async function purgePhotos(entries, days) {
+  if (!days) return 0;
+  const cut = Date.now() - days * 86400000, now = new Date().toISOString();
+  const old = entries.filter(([, r]) => !r.photoGone && Date.parse(r.t) < cut).slice(0, 300);
+  if (!old.length) return 0;
+  const cmds = [];
+  old.forEach(([id, r]) => { r.photoGone = now; cmds.push(['DEL', K.ph + id], ['HSET', K.meta, id, seal(r)]); });
+  await pipeline(cmds);
+  return old.length;
+}
 async function adminList(req, res) {
   const [flat] = await pipeline([['HGETALL', K.meta]]);
-  const items = [];
-  for (let i = 0; i + 1 < (flat || []).length; i += 2) {
-    const r = open(flat[i + 1]);
-    if (r) { const { doneKey, ...rest } = r; items.push({ id: flat[i], ...rest }); }
-  }
+  const entries = [];
+  for (let i = 0; i + 1 < (flat || []).length; i += 2) { const r = open(flat[i + 1]); if (r) entries.push([flat[i], r]); }
+  let photoDays = 90;
+  try { photoDays = (await readGroup()).photoDays; } catch (e) { /* анхны утга */ }
+  const purged = await purgePhotos(entries, photoDays).catch(() => 0);
+  if (purged) { req.ubActor = 'систем'; await G.audit(req, 'photo_purge', `${purged} зураг (${photoDays} хоногоос хуучин)`); }
+  const sc = scopeOf(req), idx = sc ? await regionIndex(req) : null;
+  const items = entries.filter(([, r]) => !sc || regionOfCode(idx, r.code) === sc).map(([id, r]) => { const { doneKey, ...rest } = r; return { id, ...rest }; });
   items.sort((a, b) => String(b.t).localeCompare(String(a.t)));
-  return send(res, 200, { items });
+  return send(res, 200, { items, photoDays });
 }
 
 async function adminPhoto(req, res, id) {
+  const sc = scopeOf(req);
+  if (sc) {
+    const [m] = await pipeline([['HGET', K.meta, id]]); const r = m ? open(m) : null;
+    if (!r || regionOfCode(await regionIndex(req), r.code) !== sc) return send(res, 404, { error: 'not_found' });
+  }
   const [raw] = await pipeline([['GET', K.ph + id]]);
   const o = raw ? open(raw) : null;
   if (!o || !o.b64) return send(res, 404, { error: 'not_found' });
@@ -130,13 +152,13 @@ module.exports = async function handler(req, res) {
   const admin = await G.adminUser(req);
   const ms = await G.memberUser(req);
   const c = ms && ms.kind === 'member' ? ms.code : null; // ирцийг зөвхөн намын гишүүд бүртгүүлнэ
-  if (!admin && !c) return send(res, ms ? 403 : 401, { error: ms ? 'members_only' : 'login_required' });
+  if (!admin && !c) return ms ? send(res, 403, { error: 'members_only' }) : G.deny(req, res);
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
   const q = new URL(req.url, 'http://x').searchParams;
   try {
     if (req.method === 'GET') {
       if (q.get('mine') === '1') return c ? mine(req, res, c) : send(res, 401, { error: 'member_login_required' });
-      if (!admin) return send(res, 403, { error: 'admin_only' });
+      if (!admin) return req.ubForbidden ? G.deny(req, res) : send(res, 403, { error: 'admin_only' });
       if (q.get('photo')) { const id = okId(q.get('photo')); return id ? adminPhoto(req, res, id) : send(res, 400, { error: 'id' }); }
       return adminList(req, res);
     }

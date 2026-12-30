@@ -122,9 +122,13 @@
   }
   function attCard(r) {
     const c = el('article', 'att-card');
-    const ph = el('button', 'att-photo'); ph.type = 'button'; ph.title = 'Томоор харах';
-    const img = el('img'); img.loading = 'lazy'; img.src = `/api/attendance?photo=${r.id}`; img.alt = `${r.name} — ирцийн зураг`;
-    ph.append(img); ph.addEventListener('click', () => showPhoto(r));
+    let ph;
+    if (r.photoGone) { ph = el('div', 'att-photo is-gone'); ph.append(el('span', null, 'Зураг устгагдсан'), el('small', null, 'хадгалах хугацаа дууссан')); }
+    else {
+      ph = el('button', 'att-photo'); ph.type = 'button'; ph.title = 'Томоор харах';
+      const img = el('img'); img.loading = 'lazy'; img.src = `/api/attendance?photo=${r.id}`; img.alt = `${r.name} — ирцийн зураг`;
+      ph.append(img); ph.addEventListener('click', () => showPhoto(r));
+    }
     const body = el('div', 'att-body');
     const nm = el('div', 'att-name'); nm.append(el('b', null, r.name), el('span', `adm-badge${r.kind === 'registrant' ? ' is-reg' : ''}`, r.kind === 'member' ? 'Гишүүн' : 'Бүртгүүлэгч'));
     body.append(nm, el('p', 'att-meta', [r.place, r.code].filter(Boolean).join(' · ')));
@@ -182,7 +186,8 @@
       if (status === 401) { location.assign('/admin-login?next=/admin%23erh'); return; }
       if (status === 503) { $('cred-sum').textContent = d.error === 'not_configured' ? 'MEMBERS_KEY тохируулагдаагүй байна.' : 'Хадгалах сан (Upstash Redis) холбогдоогүй байна.'; return; }
       if (status !== 200) { $('cred-sum').textContent = 'Ачаалж чадсангүй.'; return; }
-      cr.items = d.items || []; credKpis(); renderCred();
+      const keep = new Map((cr.items || []).filter((x) => x.fresh).map((x) => [x.code, x.password]));
+      cr.items = (d.items || []).map((x) => (keep.has(x.code) && !x.password ? { ...x, password: keep.get(x.code), fresh: true } : x)); cr.legacy = d.legacy || 0; credKpis(); renderCred();
     }).catch(() => { cr.loading = false; $('cred-sum').textContent = 'Сервертэй холбогдож чадсангүй.'; });
   }
   const loadCred = () => credFetch(false);
@@ -213,7 +218,31 @@
     if (!r.ok) throw new Error(d.error || String(r.status));
     return d;
   }
+  function credNote() {
+    let n = $('cred-note');
+    if (!n) { n = el('div', 'cred-note'); n.id = 'cred-note'; $('cred-body').before(n); }
+    const fresh = cr.items.filter((x) => x.fresh).length, parts = [];
+    if (fresh) {
+      const b = el('div', 'cred-banner is-fresh');
+      b.append(el('p', null, `${int(fresh)} хүний шинэ нууц үг энд одоо л харагдана. Хуудсыг шинэчлэх эсвэл гарахад дахин харагдахгүй — Excel-ээр татаж аваад тараана уу.`));
+      const xb = el('button', 'adm-btn is-primary', `Шинэ ${int(fresh)} нууц үгийг Excel-ээр татах`); xb.type = 'button'; xb.addEventListener('click', () => exportCred('fresh'));
+      b.append(xb); parts.push(b);
+    }
+    if (cr.legacy) {
+      const b = el('div', 'cred-banner');
+      b.append(el('p', null, `${int(cr.legacy)} хүний нууц үг хуучин (буцааж харах боломжтой) хэлбэрээр хадгалагдаж байна. Тараасан бол hash болгохыг зөвлөж байна — дараа нь зөвхөн «Нууц үг шинэчлэх»-ээр шинийг өгнө.`));
+      const hb = el('button', 'adm-btn', `Нууц үгсийг hash болгох (${int(cr.legacy)})`); hb.type = 'button';
+      hb.addEventListener('click', async () => {
+        if (!(await window.UBPersonForm.confirm({ title: 'Нууц үгсийг hash болгох уу?', text: 'Хуучин нууц үгс ажилласаар байна, гэхдээ энд дахин харагдахгүй. Эхлээд Excel-ээр татаж авсан эсэхээ шалгана уу.', ok: 'Hash болгох' }))) return;
+        hb.disabled = true;
+        try { await credPost({ action: 'hash_all' }); cr.items = null; await credFetch(true); } catch (e) { hb.disabled = false; alert('Гүйцэтгэж чадсангүй.'); }
+      });
+      b.append(hb); parts.push(b);
+    }
+    n.replaceChildren(...parts);
+  }
   function renderCred() {
+    credNote();
     const list = credFiltered();
     $('cred-xl').disabled = !list.some((x) => x.username);
     $('cred-sum').textContent = `${int(list.length)} хүн${list.length !== cr.items.length ? ` (нийт ${int(cr.items.length)})` : ''}`;
@@ -231,19 +260,20 @@
       const u = el('td', 'cred-u'), pw = el('td', 'cred-pw'), act = el('td', 'cred-act');
       if (x.username) {
         u.append(el('code', null, x.username), copyBtn(x.username));
-        pw.append(el('code', null, cr.show ? x.password : '••••••••'), copyBtn(x.password));
+        if (x.password) pw.append(el('code', null, cr.show || x.fresh ? x.password : '••••••••'), copyBtn(x.password), ...(x.fresh ? [el('span', 'cred-new', 'шинэ')] : []));
+        else pw.append(el('span', 'adm-muted cred-hashed', 'hash хийгдсэн'));
         const rb = el('button', 'cred-btn', 'Нууц үг шинэчлэх'); rb.type = 'button';
         rb.addEventListener('click', async () => {
           if (!rb.classList.contains('is-confirm')) { rb.classList.add('is-confirm'); rb.textContent = 'Шинэчлэх үү?'; setTimeout(() => { rb.classList.remove('is-confirm'); rb.textContent = 'Нууц үг шинэчлэх'; }, 3000); return; }
           rb.disabled = true;
-          try { const d = await credPost({ action: 'reset', code: x.code }); x.password = d.password; x.t = new Date().toISOString(); renderCred(); }
+          try { const d = await credPost({ action: 'reset', code: x.code }); x.password = d.password; x.fresh = true; x.hashed = true; x.t = new Date().toISOString(); renderCred(); }
           catch (e) { rb.disabled = false; rb.textContent = 'Алдаа — дахин'; }
         });
         act.append(rb);
       } else {
         u.append(el('span', 'adm-muted', '—')); pw.append(el('span', 'adm-muted', '—'));
         const gb = el('button', 'cred-btn is-brand', 'Эрх үүсгэх'); gb.type = 'button';
-        gb.addEventListener('click', async () => { gb.disabled = true; try { await credPost({ action: 'generate', codes: [x.code] }); cr.items = null; await credFetch(true); } catch (e) { gb.disabled = false; gb.textContent = 'Алдаа — дахин'; } });
+        gb.addEventListener('click', async () => { gb.disabled = true; try { const d = await credPost({ action: 'generate', codes: [x.code] }); applyIssued(d.issued); await credFetch(true); } catch (e) { gb.disabled = false; gb.textContent = 'Алдаа — дахин'; } });
         act.append(gb);
       }
       row.append(el('td', 'n', String(i + 1)), el('td', 'adm-name', x.name), kind, el('td', null, x.place || '—'), u, pw, el('td', 'adm-date', x.t ? stamp(x.t) : '—'), act);
@@ -262,23 +292,30 @@
     const b = e.currentTarget;
     if (!b.classList.contains('is-confirm')) { b.classList.add('is-confirm'); b.textContent = 'Үүсгэх үү? Дахин дарна уу'; setTimeout(() => { b.classList.remove('is-confirm'); credKpis(); }, 3500); return; }
     b.classList.remove('is-confirm'); b.disabled = true; b.textContent = 'Үүсгэж байна…';
-    try { const d = await credPost({ action: 'generate' }); cr.items = null; await credFetch(true); $('cred-sum').textContent += ` · ${int(d.made)} хүнд шинээр эрх үүслээ`; }
+    try { const d = await credPost({ action: 'generate' }); applyIssued(d.issued); await credFetch(true); $('cred-sum').textContent += ` · ${int(d.made)} хүнд шинээр эрх үүслээ`; }
     catch (err) { b.disabled = false; b.textContent = 'Алдаа — дахин оролдох'; }
   });
+  /* Шинээр үүсгэсэн нууц үгсийг (сервер нэг удаа буцаана) жагсаалтад санана */
+  function applyIssued(issued) {
+    const m = new Map((issued || []).map((x) => [x.code, x]));
+    (cr.items || []).forEach((x) => { const i = m.get(x.code); if (i) { x.username = i.username; x.password = i.password; x.fresh = true; } });
+    cr.loading = false;
+    cr.pending = cr.items; // credFetch(true) шинэ жагсаалтад «fresh»-ийг шилжүүлнэ
+  }
   function exportCred(all) {
     if (!window.UBXlsx) { alert('Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'); return; }
-    const list = (all === true ? cr.items : credFiltered()).filter((x) => x.username);
+    const list = (all === 'fresh' ? cr.items.filter((x) => x.fresh) : all === true ? cr.items : credFiltered()).filter((x) => x.username);
     const HEAD = ['№', 'Нэр', 'Төрөл', 'Хороо / хаяг', 'Нэвтрэх нэр', 'Нууц үг', 'Нэвтрэх хаяг', 'Үүсгэсэн'];
     const WIDTH = [5, 28, 13, 26, 18, 12, 32, 17];
     const url = `${location.origin}/login`;
     window.UBXlsx.download(`nevtrekh_erkh_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Нэвтрэх эрх', HEAD,
-      list.map((x, i) => [i + 1, x.name, x.kind === 'member' ? 'Намын гишүүн' : 'Бүртгүүлэгч', x.place, x.username, x.password, url, x.t ? stamp(x.t) : '']), WIDTH);
+      list.map((x, i) => [i + 1, x.name, x.kind === 'member' ? 'Намын гишүүн' : 'Бүртгүүлэгч', x.place, x.username, x.password || '(харагдахгүй — шинэчилж авна)', url, x.t ? stamp(x.t) : '']), WIDTH);
   }
   $('cred-xl').addEventListener('click', () => exportCred());
 
 
   /* ---------- Урьсан хүмүүс ---------- */
-  const st = { view: 'list', q: '', place: '', kind: '', limit: PAGE };
+  const st = { view: 'list', q: '', place: '', kind: '', limit: PAGE, sel: new Set(), trash: null };
   let rows = null;
 
   function prepare(raw) {
@@ -296,6 +333,24 @@
     });
   }
 
+  /* Давхардсан байж магадгүй: ижил овог нэр + төрсөн огноо, эсвэл ижил овог нэр + хороо/сум */
+  const lc = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
+  function dupGroups() {
+    if (!rows) return new Map();
+    const keys = new Map(), add = (k, r) => { if (!keys.has(k)) keys.set(k, []); keys.get(k).push(r); };
+    rows.forEach((r) => {
+      const a = r.addr || {};
+      if (r.dob) add(`d|${lc(r.last)}|${lc(r.first)}|${r.dob}`, r);
+      add(`p|${lc(r.last)}|${lc(r.first)}|${a.district || a.aimag || ''}|${a.khoroo || a.soum || ''}`, r);
+    });
+    const grp = new Map(); let gi = 0;
+    keys.forEach((list) => {
+      if (list.length < 2) return;
+      const g = list.map((r) => grp.get(r)).find((x) => x != null) ?? (gi += 1);
+      list.forEach((r) => grp.set(r, g));
+    });
+    return grp;
+  }
   function filtered() {
     const q = st.q.trim().toLowerCase();
     return rows.filter((r) => (!q || r.hay.includes(q))
@@ -348,21 +403,88 @@
   }
   async function delReg(r, btn) {
     if (!window.UBPersonForm) return;
-    const yes = await window.UBPersonForm.confirm({ title: 'Бүртгүүлэгчийг устгах уу?', text: `«${r.name}» (${r.phone})-ийн бүртгэл бүрмөсөн устна. Энэ үйлдлийг буцаах боломжгүй.`,
+    const yes = await window.UBPersonForm.confirm({ title: 'Бүртгүүлэгчийг устгах уу?', text: `«${r.name}» (${r.phone})-ийн бүртгэл «Устгасан» хэсэгт 30 хоног хадгалагдана. Тэр хугацаанд сэргээж болно.`,
       extra: r.invited ? `Түүний урьсан ${r.invited} хүний бүртгэл хэвээр үлдэнэ (урьсан хүн нь «Тодорхойгүй» болно).` : 'Энэ хүн нэвтэрсэн бол автоматаар гарна.', ok: 'Устгах', danger: true });
     if (!yes) return;
     btn.disabled = true;
     const res = await regPost({ action: 'delete', own: r.own });
-    if (res.ok) loadRows(); else { btn.disabled = false; alert(res.error === 'not_found' ? 'Бичлэг олдсонгүй — аль хэдийн устгагдсан байж магадгүй.' : 'Устгаж чадсангүй. Дахин оролдоно уу.'); loadRows(); }
+    if (res.ok) { st.sel.delete(r.own); st.trash = null; loadRows(); } else { btn.disabled = false; alert(res.error === 'not_found' ? 'Бичлэг олдсонгүй — аль хэдийн устгагдсан байж магадгүй.' : 'Устгаж чадсангүй. Дахин оролдоно уу.'); loadRows(); }
   }
   function actCell(r) {
     const c = el('td', 'r pf-actc'), w = el('span', 'pf-acts');
     if (r.own) {
+      const hb = ib('history', `${r.name} — засварын түүх`); hb.addEventListener('click', () => showHistory('reg', r.own, r.name));
       const e = ib('edit', `${r.name} — засах`); e.addEventListener('click', () => editReg(r));
       const d = ib('trash', `${r.name} — устгах`, 'is-del'); d.addEventListener('click', () => delReg(r, d));
-      w.append(e, d);
+      w.append(hb, e, d);
     }
     c.append(w); return c;
+  }
+
+  /* Засварын түүх (бүртгүүлэгч, гишүүн хуваалцана) */
+  const FIELD = { last: 'Овог', first: 'Нэр', dob: 'Төрсөн огноо', gender: 'Хүйс', phone: 'Утас', addr: 'Хаяг', fb: 'Facebook', otherParty: 'Өөр намд ажилладаг', partyName: 'Нам', n: 'Нэр', g: 'Хүйс', a: 'Нас', s: 'Төлөв', u: 'Үүр' };
+  const ACTN = { edit: 'Зассан', delete: 'Устгасан', restore: 'Сэргээсэн', purge: 'Бүрмөсөн устгасан' };
+  const showVal = (k, v) => { if (v == null) return '—'; if (k === 'addr') { try { const a = JSON.parse(v); return a.type === 'city' ? `${a.district}, ${a.khoroo}` : `${a.aimag}, ${a.soum}`; } catch (e) { return v; } } if (v === true || v === 'true') return 'Тийм'; if (v === false || v === 'false') return 'Үгүй'; return String(v); };
+  async function showHistory(ent, id, name) {
+    const r = await fetch(`/api/${ent === 'reg' ? 'registrations' : 'members'}?history=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    const items = r.ok ? d.items || [] : [];
+    const list = el('ol', 'pro-hist is-wide');
+    if (!items.length) list.append(el('li', 'adm-muted', r.ok ? 'Засварын түүх алга (энэ боломж нэмэгдсэнээс хойших өөрчлөлт л тэмдэглэгдэнэ).' : 'Ачаалж чадсангүй.'));
+    items.forEach((h) => {
+      const li = el('li'); const top = el('div', 'pro-hist-h');
+      top.append(el('b', null, ACTN[h.a] || h.a), el('span', 'adm-muted', `${stamp(h.t)} · ${h.by || '—'}`));
+      li.append(top);
+      const ch = Object.entries(h.ch || {});
+      if (ch.length) { const ul = el('ul'); ch.forEach(([k, [a, b]]) => { const x = el('li'); x.append(el('span', 'pro-hist-k', FIELD[k] || k), el('del', null, showVal(k, a)), document.createTextNode(' → '), el('ins', null, showVal(k, b))); ul.append(x); }); li.append(ul); }
+      list.append(li);
+    });
+    window.UBAdminPro.dialog({ title: 'Засварын түүх', sub: name, body: [list], ok: 'Хаах', cancel: false });
+  }
+  /* Устгасан (хогийн сав, 30 хоног) */
+  async function loadTrash(force) {
+    if (st.trash && !force) return st.trash;
+    const r = await fetch('/api/registrations?trash=1', { credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    st.trash = r.ok ? d.items || [] : [];
+    $('adm-c-trash').textContent = int(st.trash.length);
+    return st.trash;
+  }
+  function renderTrash() {
+    const body = $('adm-body'), list = st.trash || [];
+    $('adm-sum').textContent = `${int(list.length)} устгасан бүртгүүлэгч · 30 хоногийн дараа бүрмөсөн устна`;
+    if (!list.length) { body.replaceChildren(el('p', 'adm-empty', 'Устгасан бүртгүүлэгч алга.')); return; }
+    const wrap = el('div', 'ub-tablewrap adm-wrap'), t = el('table', 'ub-table adm-table'), hr = el('tr');
+    ['Нэр', 'Утас', 'Оршин суугаа газар', 'Бүртгүүлсэн', 'Устгасан', 'Устгасан хүн', 'Үлдэх', ''].forEach((h) => { const th = el('th', null, h); th.scope = 'col'; hr.append(th); });
+    const thead = el('thead'); thead.append(hr); const tb = el('tbody');
+    list.forEach((r) => {
+      const tr = el('tr'), left = Math.max(0, 30 - Math.floor((Date.now() - Date.parse(r.deletedAt)) / 86400000));
+      const act = el('td', 'r'), w = el('span', 'pf-acts');
+      const rb = el('button', 'adm-rowbtn', 'Сэргээх'); rb.type = 'button';
+      rb.addEventListener('click', async () => { rb.disabled = true; const x = await regPost({ action: 'restore', own: r.own }); if (x.ok) { st.trash = null; await loadTrash(true); loadRows(); renderTrash(); } else { rb.disabled = false; alert(x.error === 'duplicate_phone' ? 'Энэ утасны дугаараар өөр хүн бүртгүүлсэн тул сэргээх боломжгүй.' : 'Сэргээж чадсангүй.'); } });
+      const pb = ib('trash', `${r.last} ${r.first} — бүрмөсөн устгах`, 'is-del');
+      pb.addEventListener('click', async () => { if (!(await window.UBPersonForm.confirm({ title: 'Бүрмөсөн устгах уу?', text: `«${r.last} ${r.first}»-ийн бүртгэлийг дахин сэргээх боломжгүй болно.`, ok: 'Бүрмөсөн устгах', danger: true }))) return; const x = await regPost({ action: 'purge', own: r.own }); if (x.ok) { await loadTrash(true); renderTrash(); } });
+      w.append(rb, pb); act.append(w);
+      tr.append(el('td', 'adm-name', `${r.last} ${r.first}`), el('td', null, r.phone), el('td', null, place(r.addr) || '—'), el('td', 'adm-date', stamp(r.t)), el('td', 'adm-date', stamp(r.deletedAt)), el('td', null, r.deletedBy || '—'), el('td', 'n', `${left} хоног`), act);
+      tb.append(tr);
+    });
+    t.append(thead, tb); wrap.append(t); body.replaceChildren(wrap);
+  }
+  /* Олныг сонгож устгах, Excel татах */
+  function bulkBar() {
+    const n = st.sel.size; if (!n) return null;
+    const bar = el('div', 'adm-bulk'); bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Сонгосон бүртгүүлэгчид');
+    bar.append(el('b', null, `${int(n)} сонгосон`));
+    const xl = el('button', 'adm-btn', 'Excel татах'); xl.type = 'button'; xl.addEventListener('click', () => exportXlsx(rows.filter((r) => st.sel.has(r.own))));
+    const del = el('button', 'adm-btn pro-btn-danger', 'Устгах'); del.type = 'button';
+    del.addEventListener('click', async () => {
+      if (!(await window.UBPersonForm.confirm({ title: `${int(n)} бүртгүүлэгчийг устгах уу?`, text: 'Сонгосон бүртгэлүүд «Устгасан» хэсэгт 30 хоног хадгалагдаж, тэр хугацаанд сэргээж болно.', ok: 'Устгах', danger: true }))) return;
+      del.disabled = true;
+      const x = await regPost({ action: 'bulk_delete', owns: [...st.sel] });
+      if (x.ok) { st.sel.clear(); st.trash = null; loadRows(); } else { del.disabled = false; alert('Устгаж чадсангүй.'); }
+    });
+    const cl = el('button', 'adm-ghostbtn', 'Сонголтыг цуцлах'); cl.type = 'button'; cl.addEventListener('click', () => { st.sel.clear(); render(); });
+    bar.append(xl, del, cl); return bar;
   }
 
   function partyCell(r) {
@@ -374,16 +496,25 @@
     const wrap = el('div', 'ub-tablewrap adm-wrap');
     const t = el('table', 'ub-table adm-table');
     const tr = el('tr');
+    const vis = list.slice(0, st.limit).filter((r) => r.own);
+    const all = el('input'); all.type = 'checkbox'; all.className = 'adm-chk'; all.setAttribute('aria-label', 'Харагдаж буй бүгдийг сонгох');
+    all.checked = vis.length > 0 && vis.every((r) => st.sel.has(r.own));
+    all.addEventListener('change', () => { vis.forEach((r) => (all.checked ? st.sel.add(r.own) : st.sel.delete(r.own))); render(); });
+    const th0 = el('th', 'adm-chkc'); th0.scope = 'col'; th0.append(all); tr.append(th0);
     [['№', 'n'], ['Нэр'], ['Утас'], ['Хүйс'], ['Нас', 'n'], ['Оршин суугаа газар'], ['Өөр нам'], ['Урьсан хүн'], ['Өөрөө урьсан', 'n'], ['Бүртгүүлсэн'], ['Үйлдэл', 'r pf-actc']]
       .forEach(([h, c]) => { const th = el('th', c || null, h); th.scope = 'col'; tr.append(th); });
     const thead = el('thead'); thead.append(tr);
     const tb = el('tbody');
     list.slice(0, st.limit).forEach((r, i) => {
       const row = el('tr');
+      if (r.dupG != null) row.className = `adm-dup g${r.dupG % 2}`;
       const tel = el('a', null, r.phone); tel.href = `tel:${r.phone}`;
       const ph = el('td'); ph.append(tel);
       const nm = el('td', 'adm-name', r.name); const fa = fbLink(r.fb); if (fa) nm.append(fa);
-      row.append(el('td', 'n', String(i + 1)), nm, ph, el('td', null, r.gender || '—'), el('td', 'n', r.age == null ? '—' : String(r.age)),
+      const c0 = el('td', 'adm-chkc');
+      if (r.own) { const cb = el('input'); cb.type = 'checkbox'; cb.className = 'adm-chk'; cb.checked = st.sel.has(r.own); cb.setAttribute('aria-label', `${r.name} — сонгох`);
+        cb.addEventListener('change', () => { if (cb.checked) st.sel.add(r.own); else st.sel.delete(r.own); render(); }); c0.append(cb); }
+      row.append(c0, el('td', 'n', String(i + 1)), nm, ph, el('td', null, r.gender || '—'), el('td', 'n', r.age == null ? '—' : String(r.age)),
         el('td', null, r.where || '—'), partyCell(r), invCell(r), el('td', r.invited ? 'n adm-has' : 'n', String(r.invited)), el('td', 'adm-date', stamp(r.t)), actCell(r));
       tb.append(row);
     });
@@ -457,21 +588,27 @@
   }
 
   function render() {
-    const list = filtered();
+    const dg = dupGroups();
+    $('adm-c-dup').textContent = int(dg.size);
+    if (st.view === 'trash') { if (!st.trash) { $('adm-sum').textContent = 'Ачаалж байна…'; loadTrash().then(renderTrash); } else renderTrash(); return; }
+    let list = filtered();
+    if (st.view === 'dup') list = list.filter((r) => dg.has(r)).map((r) => ({ ...r, dupG: dg.get(r) })).sort((a, b) => a.dupG - b.dupG || String(a.t).localeCompare(String(b.t)));
     const any = st.q || st.place || st.kind;
     $('adm-reset').hidden = !any;
     const inviters = new Set(list.map((r) => r.invCode)).size;
     $('adm-sum').textContent = `${int(list.length)} бүртгүүлэгч · ${int(inviters)} урьсан хүн${any ? ` (нийт ${int(rows.length)} бүртгүүлэгчээс)` : ''}`;
     $('adm-xl').disabled = !list.length;
     const body = $('adm-body');
-    if (!list.length) { body.replaceChildren(el('p', 'adm-empty', rows.length ? 'Шүүлтэд тохирох хүн алга.' : 'Одоогоор урилгаар бүртгүүлсэн хүн алга.')); return; }
-    body.replaceChildren(...(st.view === 'group' ? renderGroups(list) : renderList(list)));
+    if (!list.length) { body.replaceChildren(el('p', 'adm-empty', st.view === 'dup' ? 'Давхардсан байж болзошгүй бүртгэл олдсонгүй.' : rows.length ? 'Шүүлтэд тохирох хүн алга.' : 'Одоогоор урилгаар бүртгүүлсэн хүн алга.')); return; }
+    if (st.view === 'dup') $('adm-sum').textContent = `${int(list.length)} бүртгүүлэгч давхардсан байж магадгүй — ижил овог нэр, төрсөн огноо эсвэл ижил овог нэр, хороо/сум. Шалгаад илүүг нь устгана уу.`;
+    const bar = st.view === 'group' ? null : bulkBar();
+    body.replaceChildren(...[bar, ...(st.view === 'group' ? renderGroups(list) : renderList(list))].filter(Boolean));
   }
 
   function exportXlsx(all) {
     if (!window.UBXlsx) { alert('Excel үүсгэх файл ачаалагдаагүй байна. Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'); return; }
     if (!rows) return;
-    const list = (all === true ? rows : filtered()).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    const list = (Array.isArray(all) ? all : all === true ? rows : filtered()).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
     const HEAD = ['№', 'Овог', 'Нэр', 'Төрсөн огноо', 'Нас', 'Хүйс', 'Утас', 'Facebook', 'Өөр намд ажилладаг', 'Ажилладаг нам', 'Хот/аймаг', 'Дүүрэг/сум', 'Хороо', 'Бүртгүүлсэн', 'Өөрийн урилгын код', 'Өөрөө урьсан', 'Урьсан хүн', 'Урьсан хүний төрөл', 'Урьсан хүний код', 'Урьсан хүний байршил'];
     const WIDTH = [5, 16, 16, 13, 6, 10, 12, 36, 12, 24, 14, 16, 12, 17, 18, 12, 26, 14, 16, 26];
     const data = list.map((r, i) => {
@@ -506,6 +643,8 @@
       rows = prepare(d.rows || []);
       kpis(); fillPlaces(); render();
       $('adm-alltree').disabled = !rows.length;
+      const ownSet = new Set(rows.map((r) => r.own)); [...st.sel].forEach((o) => { if (!ownSet.has(o)) st.sel.delete(o); });
+      loadTrash(true).then(() => { if (st.view === 'trash') renderTrash(); });
       document.dispatchEvent(new CustomEvent('adm:rows', { detail: rows }));
     })
     .catch(() => { $('adm-sum').textContent = 'Сервертэй холбогдож чадсангүй.'; });
@@ -517,7 +656,7 @@
     rows: () => rows, treeOf, openAllTree, fmtCode, stamp, place,
     loadAtt, attItems: () => att.items, setAttEvent, exportAtt,
     loadCred, exportCred, credItems: () => cr.items,
-    loadCfg, exportPeople: exportXlsx, setPeopleQuery, loadRows,
+    loadCfg, exportPeople: exportXlsx, setPeopleQuery, loadRows, showHistory,
     mountAnn: () => (window.UBAnnAdmin ? window.UBAnnAdmin.mount($('adm-ann-box')) : null),
     mountAimag: () => { if (window.UBAimag) window.UBAimag.mount(); },
   };

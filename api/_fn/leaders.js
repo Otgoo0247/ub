@@ -10,6 +10,7 @@ const { send, readJson } = require('../_lib/session');
 const G = require('../_lib/guard');
 const { storeConfigured, pipeline, seal, open } = require('../_lib/store');
 
+const { regionOfAimag, scopeOf } = require('../_lib/regions');
 const KEY = 'ublead:v1';
 const MAX_ROWS = 5000;
 const AIMAGS = new Set(['Архангай', 'Баян-Өлгий', 'Баянхонгор', 'Булган', 'Говь-Алтай', 'Говьсүмбэр', 'Дархан-Уул', 'Дорноговь', 'Дорнод', 'Дундговь', 'Завхан',
@@ -38,7 +39,7 @@ function sanitize(r, i) {
 
 module.exports = async function handler(req, res) {
   const admin = await G.adminUser(req);
-  if (!admin) return send(res, 401, { error: 'login_required' });
+  if (!admin) return G.deny(req, res);
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
   try {
     if (req.method === 'GET') {
@@ -46,8 +47,11 @@ module.exports = async function handler(req, res) {
       const o = raw ? open(raw) : null;
       if (!o || !o.z) return send(res, 200, { meta: null, rows: [] });
       const data = JSON.parse(zlib.gunzipSync(Buffer.from(o.z, 'base64')).toString('utf8'));
+      const sc = scopeOf(req);
+      if (sc) { data.rows = (data.rows || []).filter((r) => regionOfAimag(r.aimag) === sc); if (data.meta) data.meta = { t: data.meta.t, by: data.meta.by, file: data.meta.file, rows: data.rows.length }; }
       return send(res, 200, data);
     }
+    if (scopeOf(req)) return send(res, 403, { error: 'forbidden' }); // бүх улсын Excel-ийг зөвхөн бүх бүсийн админ солино
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'method' }); }
     if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
     if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });

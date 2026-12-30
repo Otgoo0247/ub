@@ -1,6 +1,8 @@
 /*
  * /api/auth — АДМИН нэвтрэх (/admin-login), гарах, сешн шалгах.
- *   GET  /api/auth  → { configured, totp, admin:{user,exp}|null, member:{user,kind}|null, authenticated, role, user }
+ *   GET  /api/auth  → { configured, totp, admin:{user,role,roleName,name}|null, member:{user,kind}|null, authenticated, role, user }
+ *        Админ: эзэмшигч (AUTH_USERNAME) эсвэл ubadm:v1:users-ийн админ (api/_lib/admins.js). Хувийн 2 шатлалттай админ
+ *        нууц үгээ зөв оруулаад код дутуу бол 401 { error:'otp_required' }.
  *   POST {action:"login", username, password, otp?} → 8 цагийн HttpOnly, SameSite=Strict күүки
  *        AUTH_TOTP_SECRET тохируулсан бол Google Authenticator-ын 6 оронтой код заавал.
  *        Хамгаалалт: нэг IP-ээс 15 минутад 5 буруу оролдлого, нийтдээ цагт 50 буруу → түр хаана; буруу бүрд 1.2 сек.
@@ -13,6 +15,7 @@ const { clearMember } = require('./_lib/membersession');
 const { findByCode, fullName } = require('./_lib/people');
 const { shortName } = require('./_lib/members');
 const G = require('./_lib/guard');
+const A = require('./_lib/admins');
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const IP_FAILS = 5, IP_WINDOW = 15 * 60, ALL_FAILS = 50, ALL_WINDOW = 3600;
@@ -20,9 +23,9 @@ const IP_FAILS = 5, IP_WINDOW = 15 * 60, ALL_FAILS = 50, ALL_WINDOW = 3600;
 module.exports = async function handler(req, res) {
   const cfg = config();
   if (req.method === 'GET') {
-    const user = await G.adminUser(req);
+    const info = await G.adminInfo(req);
     // Админ, гишүүний сешн тус тусдаа — зэрэг нэвтэрсэн байж болно
-    const body = { configured: !!cfg, totp: G.totpEnabled(), admin: user ? { user } : null, member: null };
+    const body = { configured: !!cfg, totp: G.totpEnabled(), admin: info ? { user: info.user, role: info.role, roleName: A.ROLES[info.role] || info.role, name: info.name, region: info.region || null, regionName: info.region ? require('./_lib/regions').regionName(info.region) : null } : null, member: null };
     if (!cfg) body.problems = problems();
     const ms = await G.memberUser(req);
     if (ms) {
@@ -46,10 +49,11 @@ module.exports = async function handler(req, res) {
     return send(res, 200, { ok: true });
   }
   if (body.action === 'revoke_all') {
-    const user = await G.adminUser(req);
-    if (!user || !cfg) return send(res, 401, { error: 'login_required' });
+    const info = await G.adminInfo(req);
+    if (!info || !cfg) return send(res, 401, { error: 'login_required' });
+    if (info.role !== 'owner' && info.role !== 'admin') return send(res, 403, { error: 'forbidden' });
     try { await G.revokeAdmin(); } catch (e) { return send(res, 502, { error: 'store_error' }); }
-    setSession(req, res, cfg);
+    setSession(req, res, cfg, info.user);
     await G.audit(req, 'revoke_all', 'Бусад бүх төхөөрөмжөөс гаргасан');
     return send(res, 200, { ok: true });
   }
@@ -63,17 +67,36 @@ module.exports = async function handler(req, res) {
     return send(res, 429, { error: 'rate_limited' });
   }
   // Нэр, нууц үг, кодыг үргэлж бүгдийг шалгана (аль нь буруу болохыг ялгуулахгүй)
-  const okUser = sameText(String(body.username || '').trim(), cfg.user);
+  const uname = String(body.username || '').trim();
+  const okUser = sameText(uname, cfg.user);
   const okPass = sameText(body.password || '', cfg.password);
-  const okOtp = G.totpEnabled() ? (okUser && okPass ? (await G.totpCheck(body.otp)) != null : false) : true;
-  if (!(okUser && okPass && okOtp)) {
+  let who = null, otpNeeded = false, otpOk = true;
+  if (okUser) {
+    A.hashPw(body.password || 'x', 'timing-equalizer'); // бусад админтай ижил хугацаа зарцуулна
+    if (okPass) {
+      who = { user: cfg.user, role: 'owner' };
+      if (G.totpEnabled()) { otpNeeded = true; otpOk = (await G.totpCheck(body.otp)) != null; }
+    }
+  } else {
+    let rec = null;
+    try { rec = await A.verifyAdmin(A.normUser(uname), String(body.password || '')); } catch (e) { rec = null; }
+    if (rec && !rec.disabled) {
+      who = { user: rec.u, role: rec.role, rec };
+      if (rec.totp) { otpNeeded = true; otpOk = (await G.totpCheck(body.otp, G.b32decode(rec.totp), `u:${rec.u}`)) != null; }
+    }
+  }
+  if (!who || !otpOk) {
     await G.limit(ipKey, IP_FAILS, IP_WINDOW); await G.limit(allKey, ALL_FAILS, ALL_WINDOW);
-    await G.audit(req, okUser && okPass ? 'login_fail_otp' : 'login_fail', String(body.username || '').slice(0, 40));
+    await G.audit(req, who ? 'login_fail_otp' : 'login_fail', uname.slice(0, 40));
     await wait(1200);
+    // Нууц үг зөв, код дутуу бол кодын талбарыг харуулна (хувийн 2 шатлалттай админ)
+    if (who && otpNeeded && !String(body.otp || '').trim()) return send(res, 401, { error: 'otp_required' });
     return send(res, 401, { error: 'wrong_credentials' });
   }
   await G.clearLimit(ipKey);
-  setSession(req, res, cfg);
-  await G.audit(req, 'login', cfg.user);
-  return send(res, 200, { authenticated: true, user: cfg.user });
+  setSession(req, res, cfg, who.user);
+  if (who.rec) { try { await A.putAdmin({ ...who.rec, last: new Date().toISOString() }); } catch (e) { /* */ } }
+  req.ubActor = who.user;
+  await G.audit(req, 'login', `${who.user} · ${A.ROLES[who.role] || who.role}`);
+  return send(res, 200, { authenticated: true, user: who.user, role: who.role });
 };

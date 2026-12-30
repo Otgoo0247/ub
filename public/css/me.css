@@ -82,3 +82,23 @@ a.me-sv small{color:var(--series-1,#E3262C);font-weight:600}
 .me-edit{appearance:none;height:30px;padding:0 12px;border-radius:9px;border:1px solid var(--color-border-line);background:var(--color-panel);font:inherit;font-size:13px;font-weight:700;color:var(--color-fg);cursor:pointer;align-self:center}
 .me-edit:hover{border-color:var(--series-1);color:var(--series-1)}
 .me-edit:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}
+/* Урилгын QR, сануулга, апп суулгах */
+.me-qr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--color-border-line)}
+.me-qr[hidden]{display:none}
+.me-qr-img .ub-qr{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--color-border-line);background:#fff}
+.me-qr-tx b{font-size:15px}
+.me-qr-tx .me-hint{margin:4px 0 10px}
+@media (max-width:480px){.me-qr{grid-template-columns:120px minmax(0,1fr);gap:12px}}
+.me-remind{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.me-remind[hidden]{display:none}
+.me-remind-i{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:16px;background:var(--color-panel);border:1px solid var(--color-border-line);border-left:4px solid #94A3B8}
+.me-remind-i.is-today{border-left-color:var(--series-1);background:color-mix(in oklab,var(--series-1) 6%,var(--color-panel))}
+.me-remind-i>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.me-remind-when{font-size:12.5px;font-weight:800;color:var(--series-1)}
+.me-remind-i:not(.is-today) .me-remind-when{color:var(--color-fg-muted)}
+.me-remind-i b{font-size:15.5px}
+.me-remind-place{font-size:13px;color:var(--color-fg-muted)}
+.me-remind-i .me-btn{flex:none;text-decoration:none}
+.me-install{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.me-install[hidden]{display:none}
+.me-install .me-hint{margin:4px 0 0}

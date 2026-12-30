@@ -3,7 +3,10 @@
  *   • sameOrigin(req)      — POST хүсэлт зөвхөн энэ сайтаас (Origin + Sec-Fetch-Site): CSRF-ээс хамгаална
  *   • ipOf(req)            — Vercel-ийн тогтоосон хэрэглэгчийн IP
  *   • limit(key, n, sec)   — Upstash дээрх тоолуур (хэтэрвэл true). Сан алдаатай бол хязгаарлахгүй (fail open)
- *   • adminUser(req)       — HMAC + «Бүх төхөөрөмжөөс гарах»-аас хойш үүсгэсэн сешн эсэх → нэр эсвэл null
+ *   • adminInfo(req)       — HMAC + «Бүх төхөөрөмжөөс гарах» + админы бичлэг (идэвхтэй, нууц үг солиогүй) + эрхийн бодлого
+ *                            (api/_lib/admins.js) → { user, role, name } эсвэл null. Эрх хүрэхгүй бол req.ubForbidden = true
+ *   • adminUser(req)       — adminInfo-ийн нэр (хуучин дуудлагад)
+ *   • deny(req, res)       — эрх хүрэхгүй бол 403, нэвтрээгүй бол 401
  *   • memberUser(req)      — гишүүний сешн + нууц үг шинэчилснээс хойш үүсгэсэн эсэх → {code, kind} эсвэл null
  *   • revokeAdmin(), revokeMember(code) — сешнүүдийг хүчингүй болгоно
  *   • audit(req, action, detail) — админы үйлдлийн бүртгэл (шифрлэгдсэн, сүүлийн 500)
@@ -11,7 +14,8 @@
  */
 const crypto = require('crypto');
 const { storeConfigured, pipeline, seal, open } = require('./store');
-const { sessionInfo } = require('./session');
+const { sessionInfo, config, send } = require('./session');
+const A = require('./admins');
 const { memberSession } = require('./membersession');
 
 const K = { revAdmin: 'ubsec:v1:rev:admin', revMember: 'ubsec:v1:rev:m', audit: 'ubaudit:v1', rl: 'ubsec:v1:rl:', totp: 'ubsec:v1:totp:' };
@@ -48,12 +52,28 @@ async function adminRevokedAt() {
   revCache = { at: Date.now(), v: Number(v || 0) };
   return revCache.v;
 }
-async function adminUser(req) {
+async function adminInfo(req) {
+  if (req.ubAdmin !== undefined) return req.ubAdmin;
+  req.ubAdmin = null;
   const s = sessionInfo(req);
   if (!s) return null;
   try { if (s.iat < await adminRevokedAt()) return null; } catch (e) { /* сан алдаатай бол HMAC-аар л шийднэ */ }
-  return s.user;
+  const cfg = config();
+  let info = null;
+  if (cfg && s.user === cfg.user) info = { user: s.user, role: 'owner', name: 'Эзэмшигч' };
+  else {
+    let rec = null;
+    try { rec = await A.getAdmin(s.user); } catch (e) { return null; }
+    if (!rec || rec.disabled || s.iat <= Number(rec.pwAt || 0)) return null; // эрх/нууц үг өөрчилсөн секундэд ч хаана
+    info = { user: rec.u, role: rec.role, name: rec.name || rec.u, region: rec.role === 'region' ? rec.region : null };
+    if (info.role === 'region' && !info.region) return null; // бүсгүй бүсийн админ — хаалттай
+  }
+  if (!A.allowed(info.role, A.areaOf(req), req.method !== 'GET')) { req.ubForbidden = true; req.ubWho = info; return null; }
+  req.ubAdmin = info;
+  return info;
 }
+async function adminUser(req) { const i = await adminInfo(req); return i ? i.user : null; }
+const deny = (req, res) => (req.ubForbidden ? send(res, 403, { error: 'forbidden' }) : send(res, 401, { error: 'login_required' }));
 async function revokeAdmin() {
   const now = Math.floor(Date.now() / 1000);
   await pipeline([['SET', K.revAdmin, String(now)]]);
@@ -73,7 +93,8 @@ async function revokeMember(code) { await pipeline([['HSET', K.revMember, code, 
 /* Админы үйлдлийн бүртгэл. IP-г бүтнээр нь шифрлэж хадгална (зөвхөн админ харна). */
 async function audit(req, action, detail) {
   if (!storeConfigured()) return;
-  const rec = { t: new Date().toISOString(), a: String(action).slice(0, 40), d: detail == null ? '' : String(detail).slice(0, 200), ip: ipOf(req), ua: String(req.headers['user-agent'] || '').slice(0, 120) };
+  const who = req.ubAdmin || req.ubWho;
+  const rec = { t: new Date().toISOString(), a: String(action).slice(0, 40), d: detail == null ? '' : String(detail).slice(0, 200), u: who ? who.user : (req.ubActor || ''), ip: ipOf(req), ua: String(req.headers['user-agent'] || '').slice(0, 120) };
   await pipeline([['LPUSH', K.audit, seal(rec)], ['LTRIM', K.audit, '0', String(AUDIT_MAX - 1)]]).catch(() => {});
 }
 async function auditList(n = 200) {
@@ -102,8 +123,8 @@ function hotp(key, counter) {
 }
 const eq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 /* Код зөв бол алхмын дугаар (±30 сек зөвшөөрнө), эс бөгөөс null. Нэг кодыг 2 удаа ашиглуулахгүй. */
-async function totpCheck(code) {
-  const key = totpKey();
+async function totpCheck(code, userKey, scope) {
+  const key = userKey || totpKey();
   const c = String(code || '').replace(/\s/g, '');
   if (!key || !/^\d{6}$/.test(c)) return null;
   const step = Math.floor(Date.now() / 30000);
@@ -111,9 +132,9 @@ async function totpCheck(code) {
   [-1, 0, 1].forEach((d) => { if (eq(hotp(key, step + d), c)) hit = step + d; });
   if (hit == null) return null;
   if (storeConfigured()) {
-    try { const [ok] = await pipeline([['SET', K.totp + hit, '1', 'NX', 'EX', '120']]); if (ok !== 'OK') return null; } catch (e) { /* */ }
+    try { const [ok] = await pipeline([['SET', `${K.totp}${scope ? `${scope}:` : ''}${hit}`, '1', 'NX', 'EX', '120']]); if (ok !== 'OK') return null; } catch (e) { /* */ }
   }
   return hit;
 }
 
-module.exports = { ipOf, sameOrigin, limit, clearLimit, adminUser, revokeAdmin, memberUser, revokeMember, audit, auditList, totpEnabled, totpCheck, hotp, b32decode };
+module.exports = { ipOf, sameOrigin, limit, clearLimit, adminInfo, adminUser, deny, revokeAdmin, memberUser, revokeMember, audit, auditList, totpEnabled, totpCheck, hotp, b32decode };

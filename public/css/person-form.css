@@ -43,3 +43,4 @@
 .adm-table th.pf-actc,.adm-table td.pf-actc{position:sticky;right:0;z-index:1;background:var(--a-card,#fff);box-shadow:-1px 0 0 var(--a-line,#E3E6EC)}
 .adm-table thead th.pf-actc{background:var(--a-head,#F7F9FC)}
 .adm-table tbody tr:hover td.pf-actc{background:color-mix(in oklab,var(--a-acc-soft,#FDECEC) 45%,var(--a-card,#fff))}
+.pf-body>.is-wide{grid-column:1/-1}
