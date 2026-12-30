@@ -81,3 +81,19 @@
 .iv-perks li{position:relative;padding-left:30px;font-size:15px;line-height:1.45;color:var(--color-fg)}
 .iv-perks li::before{content:"";position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:var(--series-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-7'/%3E%3C/svg%3E") center/14px no-repeat}
 @media (max-width:860px){.iv-perks{display:none}}
+/* «Улаан туяа» дэвсгэр дээр карт бага зэрэг шилэн */
+.lg-bg~.lg .lg-card{background:color-mix(in oklab,var(--color-panel) 86%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border:1px solid color-mix(in oklab,#fff 70%,transparent)}
+@media (prefers-color-scheme:dark){.lg-bg~.lg .lg-card{border-color:rgba(255,255,255,.08)}}
+
+/* ---------- Шинэ жилийн горим (login-bg.js → html.is-ny): цагаан суурь дээр салют, цас, гирлянд ---------- */
+html.is-ny{color-scheme:light;--color-bg:#F6F4F3;--color-panel:#FFFFFF;--color-fg:#1A1416;--color-fg-muted:#6B5F62;--color-border-line:#ECE4E2;--series-1:#E3262C;--ub-brand-soft:#FDECEC}
+html.is-ny body{background:#FFFFFF;color:var(--color-fg)}
+html.is-ny .lg-bg~.lg .lg-card{background:rgba(255,255,255,.82);border:1px solid rgba(222,160,30,.35);box-shadow:0 1px 2px rgba(60,30,20,.05),0 30px 70px -20px rgba(160,60,40,.22),0 0 0 6px rgba(255,236,190,.35)}
+html.is-ny .lg-title span{background:linear-gradient(100deg,#E3262C 0%,#D99A12 60%,#E3262C 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.is-ny .lg-logo{box-shadow:0 0 0 3px #F2D38A,0 12px 34px rgba(222,160,30,.28)}
+.lg-ny{display:flex;width:fit-content;align-items:center;gap:10px;margin:0 0 18px;padding:7px 16px 7px 12px;border-radius:999px;background:linear-gradient(100deg,#FFF5DC,#FDECEC);border:1px solid #F0CF85;color:#7A4E00;font-size:14px;font-weight:750;letter-spacing:.01em}
+.lg-ny::before{content:"";width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23DEA01E'%3E%3Cpath d='M12 1.5l2.2 6.3 6.3 2.2-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-2.2zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z'/%3E%3C/svg%3E") center/contain no-repeat}
+.lg-ny b{font-weight:900;color:#E3262C;font-variant-numeric:tabular-nums}
+.lg-intro .lg-ny+.lg-pill{margin-top:0}
+@media (prefers-reduced-motion:no-preference){ .lg-ny::before{animation:lg-ny-tw 2.4s ease-in-out infinite} }
+@keyframes lg-ny-tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.18) rotate(12deg)}}
