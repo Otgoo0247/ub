@@ -58,3 +58,18 @@
   .sv-logo{box-shadow:none}
 }
 @media (prefers-reduced-motion:reduce){.sv-progress i{transition:none}}
+
+/* Зөөлөн дэвсгэр, оноо, илгээсний дараах үйлдэл */
+.sv-body{background:radial-gradient(1200px 420px at 50% -120px,color-mix(in oklab,#E3262C 9%,transparent),transparent 70%),#F1F2F4}
+.sv-pts{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin:0 0 18px;padding:7px 14px 7px 10px;border-radius:999px;background:#FDECEC;color:#B5161C;font-size:14px;font-weight:800}
+.sv-pts::before{content:"";width:18px;height:18px;border-radius:50%;background:#E3262C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z'/%3E%3C/svg%3E") center/12px no-repeat}
+.sv-actions{display:flex;flex-wrap:wrap;gap:10px}
+.sv-btn.is-ghost{background:#fff;color:#1E2330;border:1px solid #E2E4E9}
+.sv-btn.is-ghost:hover{background:#F8F9FA}
+.sv-note{margin:14px 0 0 !important;font-size:13.5px !important;color:#667085 !important}
+@media (prefers-color-scheme:dark){
+  .sv-body{background:radial-gradient(1200px 420px at 50% -120px,rgba(227,38,44,.14),transparent 70%),#15171B}
+  .sv-pts{background:rgba(227,38,44,.16);color:#FF8A8E}
+  .sv-btn.is-ghost{background:#1D2026;color:#E8EAEE;border-color:#2C3038}
+}
+.sv [hidden]{display:none !important}

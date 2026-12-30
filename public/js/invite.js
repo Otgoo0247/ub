@@ -23,7 +23,7 @@
     code = d.code;
     lead.replaceChildren(Object.assign(document.createElement('b'), { textContent: d.inviter }),
       document.createTextNode(d.district ? ` (${d.district} дүүрэг) таныг гишүүнээр элсэхийг урьж байна.` : ' таныг гишүүнээр элсэхийг урьж байна.'));
-    $('iv-code').textContent = d.code; $('iv-codeline').hidden = false;
+    $('iv-code').textContent = d.code; $('iv-codeline').hidden = false; $('iv-perks').hidden = false;
     if (!d.registration || !addr) { $('iv-done').hidden = false; $('iv-done').querySelector('h2').textContent = 'Бүртгэл түр хаалттай'; $('iv-done-t').textContent = 'Онлайн бүртгэл одоогоор нээгдээгүй байна. Урьсан хүндээ урилгын кодоо хэлж бүртгүүлнэ үү.'; $('iv-done').querySelector('.iv-check').hidden = true; return; }
     setupForm(addr);
   }).catch(() => fail('Сервертэй холбогдож чадсангүй.'));
@@ -45,10 +45,26 @@
     form.addEventListener('change', (e) => { e.target.removeAttribute('aria-invalid'); const g = e.target.closest('[aria-invalid]'); if (g) g.removeAttribute('aria-invalid'); if (!form.querySelector('[aria-invalid]')) $('iv-msg').textContent = ''; });
     const today = new Date(); const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     $('iv-dob').max = iso(today);
+    // Төрсөн огноо: он / сар / өдөр гэсэн гурван сонголт (хөтчийн mm/dd/yyyy огнооны оронд)
+    (function dobPicker() {
+      const y = $('iv-dy'), m = $('iv-dm'), d = $('iv-dd'), out = $('iv-dob');
+      const opt = (sel, v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); };
+      for (let yr = today.getFullYear() - 14; yr >= 1925; yr -= 1) opt(y, String(yr), `${yr} он`);
+      for (let mo = 1; mo <= 12; mo += 1) opt(m, String(mo).padStart(2, '0'), `${mo}-р сар`);
+      const days = () => {
+        const n = y.value && m.value ? new Date(Number(y.value), Number(m.value), 0).getDate() : 31;
+        const keep = d.value; d.length = 1;
+        for (let dd = 1; dd <= n; dd += 1) opt(d, String(dd).padStart(2, '0'), String(dd));
+        if (keep && Number(keep) <= n) d.value = keep;
+      };
+      const sync = () => { out.value = y.value && m.value && d.value ? `${y.value}-${m.value}-${d.value}` : ''; $('iv-dobsel').removeAttribute('aria-invalid'); };
+      days();
+      y.addEventListener('change', () => { days(); sync(); }); m.addEventListener('change', () => { days(); sync(); }); d.addEventListener('change', sync);
+    })();
     form.hidden = false;
 
     const LABEL = { last: 'овог', first: 'нэр', dob: 'төрсөн он, сар, өдөр', gender: 'хүйс', phone: 'утасны дугаар (8 оронтой)', addr: 'хаяг', consent: 'зөвшөөрөл', party: 'өөр намд ажилладаг эсэх', partyName: 'ажилладаг намын нэр', fb: 'Facebook хаяг (facebook.com/… хэлбэртэй)' };
-    const FIELD = { last: 'iv-last', first: 'iv-first', dob: 'iv-dob', gender: 'iv-gender', phone: 'iv-phone', consent: 'iv-consent', fb: 'iv-fb', party: 'iv-party', partyName: 'iv-partyname' };
+    const FIELD = { last: 'iv-last', first: 'iv-first', dob: 'iv-dobsel', gender: 'iv-gender', phone: 'iv-phone', consent: 'iv-consent', fb: 'iv-fb', party: 'iv-party', partyName: 'iv-partyname' };
     const party = () => { const g = form.querySelector('input[name=party]:checked'); return g ? g.value : ''; };
     form.querySelectorAll('input[name=party]').forEach((r) => r.addEventListener('change', () => {
       const yes = party() === 'yes';
@@ -63,7 +79,9 @@
         const ids = f === 'addr' ? (atype() === 'city' ? ['iv-district', 'iv-khoroo'] : ['iv-aimagsel', 'iv-soum']) : [FIELD[f]];
         ids.forEach((id) => { const e = $(id); if (e && (f !== 'addr' || !e.value)) e.setAttribute('aria-invalid', 'true'); });
       });
-      const first = form.querySelector('[aria-invalid]'); if (first) first.focus();
+      const first = form.querySelector('[aria-invalid]');
+      const target = first && first.tagName === 'DIV' ? first.querySelector('select:not([disabled]), input') : first; // он/сар/өдөр, хүйс зэрэг бүлэг
+      if (target) target.focus();
     }
     function check() {
       const bad = [];

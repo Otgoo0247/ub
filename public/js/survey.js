@@ -13,9 +13,43 @@
   try { if (ref) sessionStorage.setItem(`ub.svref.${id}`, ref); else ref = sessionStorage.getItem(`ub.svref.${id}`) || ''; } catch (e) { /* хувийн горим */ }
   const SCALE = ['Огт санал нийлэхгүй', 'Санал нийлэхгүй', 'Дунд зэрэг', 'Санал нийлнэ', 'Бүрэн санал нийлнэ'];
   let sv = null;
+  // Нэвтэрсэн гишүүн/бүртгүүлэгчид: оноо + өөрийн код (бөглүүлэх холбоосонд). Нэвтрээгүй бол null.
+  const me = Promise.all([
+    fetch('/api/me?points=1', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]).then(([p, m]) => (m && m.authenticated ? { pts: p && p.storage ? p.rules : null, code: m.code } : null));
+  function pointsHint() {
+    me.then((x) => {
+      if (!x || !x.pts || !x.pts.survey || $('sv-form').hidden) return;
+      const h = $('sv-pts'); h.textContent = `Бөглөөд +${x.pts.survey} оноо авна`; h.hidden = false;
+    });
+  }
+  /* Илгээсний дараа: оноо, найздаа илгээх холбоос (?ref=өөрийн код) */
+  function afterSend(done) {
+    me.then((x) => {
+      if (!x) return;
+      const s = $('sv-state');
+      if (!done && x.pts && x.pts.survey) s.querySelector('p').textContent = `Таны хариулт амжилттай илгээгдлээ. Таны оноонд +${x.pts.survey} нэмэгдлээ.`;
+      const row = el('div', 'sv-actions');
+      if (x.code) {
+        const link = `${location.origin}/survey?id=${encodeURIComponent(id)}&ref=${encodeURIComponent(x.code)}`;
+        const b = el('button', 'sv-btn', x.pts && x.pts.surveyRef ? `Найздаа илгээх (+${x.pts.surveyRef} оноо)` : 'Найздаа илгээх'); b.type = 'button';
+        b.addEventListener('click', () => {
+          const ok = () => { b.textContent = 'Холбоос хуулагдлаа ✓'; };
+          if (navigator.share) navigator.share({ title: sv ? sv.title : 'Судалгаа', url: link }).catch(() => {});
+          else if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(ok, () => window.prompt('Холбоосыг хуулна уу', link));
+          else window.prompt('Холбоосыг хуулна уу', link);
+        });
+        row.append(b);
+      }
+      const a = el('a', 'sv-btn is-ghost', 'Миний оноо'); a.href = '/me#me-points'; row.append(a);
+      s.append(row);
+      if (x.pts && x.pts.surveyRef) s.append(el('p', 'sv-note', `Таны холбоосоор бөглөсөн хүн бүрт +${x.pts.surveyRef} оноо (нэг судалгаанд ${x.pts.refCap} хүн хүртэл).`));
+    });
+  }
 
   function state(title, text, link) {
-    $('sv-form').hidden = true; $('sv-progress').hidden = true;
+    $('sv-form').hidden = true; $('sv-progress').hidden = true; $('sv-pts').hidden = true;
     const s = $('sv-state'); s.hidden = false;
     s.replaceChildren(el('h2', null, title), el('p', null, text));
     if (link) { const a = el('a', 'sv-btn', link[0]); a.href = link[1]; s.append(a); }
@@ -85,7 +119,7 @@
     try {
       const r = await fetch('/api/survey', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'respond', id, answers, ref: ref || undefined }) });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { state('Баярлалаа!', 'Таны хариулт амжилттай илгээгдлээ.'); window.scrollTo(0, 0); return; }
+      if (r.ok) { state('Баярлалаа!', 'Таны хариулт амжилттай илгээгдлээ.'); afterSend(); window.scrollTo(0, 0); return; }
       $('sv-msg').textContent = d.error === 'already' ? 'Та энэ судалгааг өмнө нь бөглөсөн байна.' : d.error === 'closed' ? 'Судалгаа хаагдсан байна.' : d.error === 'login_required' ? 'Нэвтрэх хугацаа дууссан. Дахин нэвтэрнэ үү.' : d.error === 'rate_limited' ? 'Хэт олон илгээлт хийгдлээ. Түр хүлээгээд дахин оролдоно уу.' : 'Илгээж чадсангүй. Дахин оролдоно уу.';
     } catch (er) { $('sv-msg').textContent = 'Сүлжээний алдаа. Дахин оролдоно уу.'; }
     btn.disabled = false;
@@ -100,8 +134,8 @@
     }
     if (status !== 200) { $('sv-title').textContent = 'Судалгаа'; state(d.error === 'closed' ? 'Судалгаа хаагдсан' : 'Судалгаа олдсонгүй', d.error === 'closed' ? 'Энэ судалгааны хариулт авах хугацаа дууссан байна.' : 'Судалгаа устсан эсвэл хараахан нийтлэгдээгүй байна.'); return; }
     sv = d.survey;
-    if (d.done) { $('sv-title').textContent = sv.title; state('Та бөглөсөн байна', 'Энэ судалгаанд өмнө нь хариулсан тул дахин бөглөх боломжгүй. Баярлалаа!'); return; }
-    render();
+    if (d.done) { $('sv-title').textContent = sv.title; state('Та бөглөсөн байна', 'Энэ судалгаанд өмнө нь хариулсан тул дахин бөглөх боломжгүй. Баярлалаа!'); afterSend(true); return; }
+    render(); pointsHint();
     if (d.preview) { const p = el('p', 'sv-preview', 'Урьдчилан харах: судалгаа нийтлэгдээгүй тул илгээх боломжгүй.'); $('sv').insertBefore(p, $('sv-form')); $('sv-send').disabled = true; }
     $('sv-form').addEventListener('submit', submit);
   }).catch(() => { state('Холбогдож чадсангүй', 'Интернэт холболтоо шалгаад дахин оролдоно уу.'); });

@@ -8,7 +8,7 @@
   if (!cv || !cv.getContext) return;
   const ctx = cv.getContext('2d');
   const RED = [227, 38, 44];
-  const darkMq = window.matchMedia('(prefers-color-scheme: dark)'), still = window.matchMedia('(prefers-reduced-motion: darkMq)');
+  const darkMq = window.matchMedia('(prefers-color-scheme: dark)'), still = window.matchMedia('(prefers-reduced-motion: reduce)');
   let W = 0, H = 0, dpr = 1, S = 90, cols = 0, rows = 0, pts = [], tris = [], shapes = [], dark = false, raf = 0, t0 = performance.now();
   const mouse = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4 };
 
