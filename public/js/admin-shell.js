@@ -98,7 +98,7 @@
     if (page === 'sudalgaa' && window.UBSurvey) window.UBSurvey.show(arg);
     if (page === 'soshial') { needCfg(); renderSoc(); }
     if (page === 'erembe') renderRank();
-    if (page === 'tailan') { needAnn(); needAtt(); renderReports(); }
+    if (page === 'tailan') { needAnn(); needAtt(); renderReports(); if (window.UBReport) window.UBReport.mount(); }
     if (page === 'tokhirgoo') { if (api) api.loadCfg(); loadSec(); }
   }
   window.addEventListener('hashchange', route);
@@ -627,7 +627,7 @@
   }
 
   waiters.push(badges, paintBell, () => { if (cur === 'khuanli' && window.UBCal) window.UBCal.show(''); if (cur === 'samb') renderHome(); else if (cur === 'arga') renderEvents(); else if (cur === 'erembe') renderRank(); else if (cur === 'soshial') renderSoc(); else if (cur === 'tailan') renderReports(); });
-  window.UBAdminShell = { events, needAnn: () => needAnn() };
+  window.UBAdminShell = { events, needAnn: () => needAnn(), needAtt: () => needAtt(), data: () => D, STATUS };
   route();
   needAnn(); // мэдэгдэл, цэсний тоонд
   if (window.UBCal) window.UBCal.load(); // хуанлийн сануулга (хонх, цэсний тоо)

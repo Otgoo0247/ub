@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/irts.css?v=20261120-25">
   <link rel="stylesheet" href="css/aimag.css?v=20261217-10">
   <link rel="stylesheet" href="css/admin.css?v=20261230-3">
-  <link rel="stylesheet" href="css/admin-app.css?v=20261230-2">
+  <link rel="stylesheet" href="css/admin-app.css?v=20261230-5">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
   <script src="js/dash-runtime.js?v=20261229-4" defer></script>
   <script src="js/config.js?v=20261120-25" defer></script>
@@ -38,11 +38,13 @@
   <script src="js/topojson-client.min.js?v=3.1.0" defer></script>
   <script src="js/aimag-view.js?v=20261217-10" defer></script>
   <script src="js/admin-aimag.js?v=20261217-3" defer></script>
-  <script src="js/adm-ui.js?v=20261230-2" defer></script>
+  <script src="js/adm-ui.js?v=20261230-5" defer></script>
   <script src="js/admin.js?v=20261230-3" defer></script>
   <script src="js/admin-cal.js?v=20261230-1" defer></script>
   <script src="js/admin-survey.js?v=20261230-2" defer></script>
-  <script src="js/admin-shell.js?v=20261230-2" defer></script>
+  <script src="js/report-ooxml.js?v=20261230-5" defer></script>
+  <script src="js/admin-report.js?v=20261230-5" defer></script>
+  <script src="js/admin-shell.js?v=20261230-5" defer></script>
 </head>
 <body data-require="admin" class="adm-body">
   <div class="ub adm adm-app" id="ub">
@@ -500,7 +502,28 @@
         </section>
 
         <section class="adm-page" data-page="tailan" hidden>
-          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Тайлан</h1><p class="adm-subtitle" id="tailan-sub">Бүх бүртгэлийг Excel файлаар татах</p></div><div class="adm-ph-btns"></div></div>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Тайлан</h1><p class="adm-subtitle" id="tailan-sub">Word, Excel тайлан боловсруулах, бүртгэлийг татах</p></div><div class="adm-ph-btns"></div></div>
+          <div class="adm-card rep-build" id="rep-build">
+            <div class="rep-bh">
+              <div><h2 class="adm-h2">Тайлан боловсруулах</h2>
+                <p class="adm-note">Сонгосон хугацааны үзүүлэлт, график, хүснэгттэй тайланг бэлдэнэ. Word-д график зураг, Excel-д засварлаж болох график орно.</p></div>
+              <div class="rep-actions">
+                <button type="button" class="adm-btn is-primary" id="rep-docx"><span class="adm-ic" data-ic="doc"></span><span>Word тайлан</span></button>
+                <button type="button" class="adm-btn" id="rep-xlsx"><span class="adm-ic" data-ic="sheet"></span><span>Excel тайлан</span></button>
+              </div>
+            </div>
+            <div class="rep-opts">
+              <div class="rep-opt"><span class="rep-lab">Хугацаа</span>
+                <div class="rep-seg" id="rep-periods" role="group" aria-label="Хугацаа"></div>
+                <div class="rep-dates"><label>Эхлэх<input type="date" id="rep-from"></label><span aria-hidden="true">–</span><label>Дуусах<input type="date" id="rep-to"></label></div>
+              </div>
+              <div class="rep-opt"><span class="rep-lab">Тайланд орох хэсэг</span><div class="rep-secs" id="rep-secs"></div></div>
+            </div>
+            <p class="rep-status" id="rep-status" role="status" aria-live="polite"></p>
+            <div class="rep-prevh"><span class="adm-ic" data-ic="chart"></span><b>Урьдчилан харах</b><span class="adm-muted" id="rep-period"></span></div>
+            <div class="rep-prev" id="rep-prev"></div>
+          </div>
+          <div class="rep-rawh"><h2 class="adm-h2">Түүхий өгөгдөл</h2><p class="adm-note">Бүртгэл бүрийг тус тусад нь Excel файлаар татах</p></div>
           <div class="adm-reports" id="rep-grid"></div>
         </section>
 
