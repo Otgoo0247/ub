@@ -1,0 +1,45 @@
+/* Хүний мэдээлэл засах цонх (js/person-form.js) — админ хэсэг ба /me хуваалцана */
+.pf-dlg{--pf-acc:var(--a-acc,var(--series-1,#E3262C));--pf-ink:var(--a-ink,var(--color-fg,#141824));--pf-muted:var(--a-muted,var(--color-fg-muted,#6B7280));--pf-line:var(--a-line,var(--color-border-line,#E3E6EC));--pf-bg:var(--a-card,var(--color-panel,#fff));--pf-soft:var(--a-head,var(--color-bg,#F5F6F8));
+  width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:18px;background:var(--pf-bg);color:var(--pf-ink);box-shadow:0 30px 80px -20px rgba(15,23,42,.45);font:inherit;overflow:auto}
+.pf-dlg::backdrop{background:rgba(15,18,26,.45)}
+.pf-form{display:flex;flex-direction:column}
+.pf-head{position:relative;padding:22px 56px 6px 24px}
+.pf-title{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.pf-sub{margin:4px 0 0;font-size:13.5px;color:var(--pf-muted)}
+.pf-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border:0;border-radius:10px;background:transparent;font-size:24px;line-height:1;color:var(--pf-muted);cursor:pointer}
+.pf-x:hover{background:var(--pf-soft);color:var(--pf-ink)}
+.pf-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;padding:14px 24px 6px}
+@media (max-width:520px){.pf-body{grid-template-columns:minmax(0,1fr)}}
+.pf-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--pf-muted);min-width:0}
+.pf-field.is-wide,.pf-sec,.pf-note{grid-column:1/-1}
+.pf-field[hidden]{display:none}
+.pf-field small{font-weight:500}
+.pf-field input,.pf-field select{font:inherit;font-size:15px;font-weight:500;color:var(--pf-ink);background:var(--pf-soft);border:1px solid var(--pf-line);border-radius:10px;padding:0 12px;height:42px;width:100%;min-width:0}
+.pf-field input:focus,.pf-field select:focus{outline:2px solid var(--pf-acc);outline-offset:1px;border-color:transparent}
+.pf-field [aria-invalid="true"]{border-color:var(--pf-acc);outline:2px solid color-mix(in oklab,var(--pf-acc) 35%,transparent)}
+.pf-hint{font-size:12px;color:var(--pf-muted)}
+.pf-sec{margin:8px 0 -2px;font-size:12.5px;font-weight:800;color:var(--pf-ink);padding-top:10px;border-top:1px solid var(--pf-line)}
+.pf-note{margin:2px 0 0;font-size:12.5px;line-height:1.45;color:var(--pf-muted)}
+.pf-msg{margin:6px 24px 0;font-size:13.5px;font-weight:600;color:var(--pf-acc)}
+.pf-msg:empty{display:none}
+.pf-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px 20px}
+.pf-btn{appearance:none;height:42px;padding:0 18px;border-radius:11px;border:1px solid var(--pf-line);background:var(--pf-bg);font:inherit;font-size:14.5px;font-weight:700;color:var(--pf-ink);cursor:pointer}
+.pf-btn:hover{border-color:color-mix(in oklab,var(--pf-acc) 40%,var(--pf-line))}
+.pf-btn.is-primary{background:var(--pf-acc);border-color:var(--pf-acc);color:#fff}
+.pf-btn.is-danger{background:#BE123C;border-color:#BE123C;color:#fff}
+.pf-btn:disabled{opacity:.6;cursor:wait}
+.pf-btn:focus-visible,.pf-x:focus-visible{outline:2px solid var(--pf-acc);outline-offset:2px}
+.pf-dlg.is-confirm{width:min(440px,calc(100vw - 24px));padding:24px 24px 0}
+.pf-dlg.is-confirm .pf-foot{padding:18px 0 22px}
+.pf-ctext{margin:10px 0 0;font-size:15px;line-height:1.5}
+/* Хүснэгтийн мөрийн үйлдлийн товч */
+.pf-acts{display:inline-flex;gap:6px;white-space:nowrap}
+.pf-ib{appearance:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--a-line,#E3E6EC);background:var(--a-card,#fff);color:var(--a-ink,#141824);cursor:pointer}
+.pf-ib svg{width:17px;height:17px}
+.pf-ib:hover{border-color:color-mix(in oklab,var(--a-acc,#E3262C) 45%,var(--a-line,#E3E6EC));color:var(--a-acc,#E3262C)}
+.pf-ib.is-del:hover{color:#BE123C;border-color:#F3B4C2;background:#FFF1F4}
+.pf-ib:focus-visible{outline:2px solid var(--a-acc,#E3262C);outline-offset:2px}
+.adm-mono{font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
+.adm-table th.pf-actc,.adm-table td.pf-actc{position:sticky;right:0;z-index:1;background:var(--a-card,#fff);box-shadow:-1px 0 0 var(--a-line,#E3E6EC)}
+.adm-table thead th.pf-actc{background:var(--a-head,#F7F9FC)}
+.adm-table tbody tr:hover td.pf-actc{background:color-mix(in oklab,var(--a-acc-soft,#FDECEC) 45%,var(--a-card,#fff))}

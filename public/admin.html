@@ -20,7 +20,8 @@
   <link rel="stylesheet" href="css/irts.css?v=20261120-25">
   <link rel="stylesheet" href="css/aimag.css?v=20261217-10">
   <link rel="stylesheet" href="css/admin.css?v=20261230-3">
-  <link rel="stylesheet" href="css/admin-app.css?v=20261230-5">
+  <link rel="stylesheet" href="css/admin-app.css?v=20261230-6">
+  <link rel="stylesheet" href="css/person-form.css?v=20261230-6">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
   <script src="js/dash-runtime.js?v=20261229-4" defer></script>
   <script src="js/config.js?v=20261120-25" defer></script>
@@ -38,13 +39,15 @@
   <script src="js/topojson-client.min.js?v=3.1.0" defer></script>
   <script src="js/aimag-view.js?v=20261217-10" defer></script>
   <script src="js/admin-aimag.js?v=20261217-3" defer></script>
-  <script src="js/adm-ui.js?v=20261230-5" defer></script>
-  <script src="js/admin.js?v=20261230-3" defer></script>
+  <script src="js/adm-ui.js?v=20261230-6" defer></script>
+  <script src="js/admin.js?v=20261230-6" defer></script>
   <script src="js/admin-cal.js?v=20261230-1" defer></script>
   <script src="js/admin-survey.js?v=20261230-2" defer></script>
+  <script src="js/person-form.js?v=20261230-6" defer></script>
+  <script src="js/admin-members.js?v=20261230-6" defer></script>
   <script src="js/report-ooxml.js?v=20261230-5" defer></script>
   <script src="js/admin-report.js?v=20261230-5" defer></script>
-  <script src="js/admin-shell.js?v=20261230-5" defer></script>
+  <script src="js/admin-shell.js?v=20261230-6" defer></script>
 </head>
 <body data-require="admin" class="adm-body">
   <div class="ub adm adm-app" id="ub">
@@ -358,6 +361,7 @@
           <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Гишүүнчлэл</h1><p class="adm-subtitle" id="gishuun-sub">Урилгаар бүртгүүлсэн хүмүүс ба намын гишүүдийн нэвтрэх эрх</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="adm-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button><button type="button" class="adm-btn is-primary" id="adm-alltree" disabled><span class="adm-ic" data-ic="tree"></span><span>Нийт урилгын мод</span></button></div></div>
           <div class="adm-subnav" role="tablist" aria-label="Гишүүнчлэлийн хэсэг">
             <button type="button" role="tab" data-sub="urisan" aria-selected="true"><span class="adm-ic" data-ic="userplus"></span>Урьсан хүмүүс</button>
+            <button type="button" role="tab" data-sub="nam" aria-selected="false"><span class="adm-ic" data-ic="users"></span>Намын гишүүд</button>
             <button type="button" role="tab" data-sub="erh" aria-selected="false"><span class="adm-ic" data-ic="key"></span>Нэвтрэх эрх</button>
           </div>
           <section class="adm-pane" id="adm-people" aria-label="Урьсан хүмүүс">
@@ -378,6 +382,20 @@
             <div class="adm-cbody" id="adm-body"></div>
           </div>
         </section>
+          <section class="adm-pane" id="adm-mem" aria-label="Намын гишүүд" hidden>
+          <div class="adm-card adm-card-flush">
+            <div class="adm-ctabs" role="group" aria-label="Гишүүдийн төлөв">
+              <button type="button" data-memtab="live" aria-pressed="true">Гишүүд <span class="adm-count" id="mem-c-live">0</span></button>
+              <button type="button" data-memtab="del" aria-pressed="false">Устгасан <span class="adm-count" id="mem-c-del">0</span></button>
+            </div>
+            <div class="adm-filters">
+              <label class="adm-search"><span class="adm-vh">Хайх</span><input type="search" id="mem-q" placeholder="Нэр, урилгын код, үүр хайх"></label>
+              <label class="adm-sel"><span class="adm-vh">Дүүрэг</span><select class="dash-select" id="mem-dist"><option value="">Бүх дүүрэг</option></select></label>
+            </div>
+            <p class="adm-sum" id="mem-sum" role="status">Ачаалж байна…</p>
+            <div class="adm-cbody" id="mem-body"></div>
+          </div>
+          </section>
           <section class="adm-pane" id="adm-cred" aria-label="Нэвтрэх эрх" hidden>
           <div class="adm-kpis" id="cred-kpis"></div>
           <div class="adm-card adm-card-flush">

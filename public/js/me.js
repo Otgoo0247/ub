@@ -140,13 +140,29 @@
     const ul = $('me-list');
     if (!d.storage) ul.replaceWith(el('p', 'me-hint', 'Бүртгэлийн сан одоогоор холбогдоогүй байна.'));
     else if (!d.invitees.length) ul.replaceWith(el('p', 'me-hint', 'Одоогоор таны урилгаар бүртгүүлсэн хүн алга. Дээрх холбоосоо найз нөхөддөө илгээгээрэй.'));
-    else d.invitees.forEach((r) => {
-      const li = el('li');
-      const tel = el('a', null, r.phone); tel.href = `tel:${r.phone}`;
-      const meta = [r.gender, r.dob ? `${r.dob} (${r.age} нас)` : null, addrText(r.addr)].filter(Boolean).join(' · ');
-      li.append(el('b', null, `${r.last} ${r.first}`), tel, el('time', null, day(r.t)), el('span', 'me-meta', meta + (r.invited ? ` · урьсан: ${r.invited}` : '')));
-      ul.append(li);
-    });
+    else {
+      const paint = (li, r) => {
+        const tel = el('a', null, r.phone); tel.href = `tel:${r.phone}`;
+        const meta = [r.gender, r.dob ? `${r.dob} (${r.age} нас)` : null, addrText(r.addr), r.party === 'yes' ? `өөр нам: ${r.partyName}` : null].filter(Boolean).join(' · ');
+        const parts = [el('b', null, `${r.last} ${r.first}`), tel, el('time', null, day(r.t))];
+        if (r.eid && window.UBPersonForm) {
+          const eb = el('button', 'me-edit', 'Засах'); eb.type = 'button'; eb.setAttribute('aria-label', `${r.last} ${r.first} — мэдээлэл засах`);
+          eb.addEventListener('click', () => window.UBPersonForm.registrant({
+            title: 'Урьсан хүний мэдээлэл засах', sub: `${r.last} ${r.first} · ${r.phone}`, rec: r, withPhone: false,
+            submit: async (fields) => {
+              const res = await fetch('/api/me', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'edit_invitee', eid: r.eid, fields }) });
+              const j = await res.json().catch(() => ({}));
+              if (res.ok && j.invitee) { Object.assign(r, j.invitee); paint(li, r); return { ok: true }; }
+              return j;
+            },
+          }));
+          parts.push(eb);
+        }
+        parts.push(el('span', 'me-meta', meta + (r.invited ? ` · урьсан: ${r.invited}` : '') + (r.edited ? ' · засварласан' : '')));
+        li.replaceChildren(...parts);
+      };
+      d.invitees.forEach((r) => { const li = el('li'); paint(li, r); ul.append(li); });
+    }
     $('me-people').hidden = false;
 
     const out = $('me-logout'); out.hidden = false;

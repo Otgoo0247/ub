@@ -2,11 +2,11 @@
  * Урилгын кодоор хүнийг олно: эхлээд Excel-ийн гишүүд (members.enc), дараа нь урилгаар бүртгүүлэгчид (Upstash).
  * Буцаах: { kind: 'member', m, khoroo, meta } | { kind: 'registrant', r } | null
  */
-const { loadMembers } = require('./members');
+const { liveMembers } = require('./live');
 const { registrantByCode } = require('./store');
 
 async function findByCode(c) {
-  const data = loadMembers();
+  const data = await liveMembers();
   const hit = data.byInvite.get(c);
   if (hit) return { kind: 'member', m: hit.m, khoroo: hit.code, meta: (data.meta || {})[hit.code] || {} };
   const r = await registrantByCode(c).catch(() => null);

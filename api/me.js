@@ -5,6 +5,7 @@
  *   POST {action:'login', username, password} → НАМЫН ГИШҮҮН: ub_member күүки (7 хоног) — дашбоардын статистик, /me, ирц, зарлал
  *   POST {action:'login', code, phone}        → УРИЛГААР БҮРТГҮҮЛЭГЧ өөрийн урилгын код + утасны дугаараар: зөвхөн өөрийн хуудас (/me)
  *   POST {action:'set_fb', fb}                 → бүртгүүлэгч өөрийн Facebook холбоосыг нэмэх/засах ('' — устгана)
+ *   POST {action:'edit_invitee', eid, fields}  → өөрийн урилгаар ШУУД бүртгүүлсэн хүний мэдээллийг засах (утсыг зөвхөн админ сольно)
  *   POST {action:'logout'}                    → зөвхөн гишүүний сешнийг хаана (админых хэвээр)
  *   GET  → {authenticated:false} эсвэл өөрийн мэдээлэл, нэвтрэх нэр (нууц үг БУЦААХГҮЙ), өөрийн урилгаар бүртгүүлсэн хүмүүс
  * IP тутамд цагт 20, нэг нэвтрэх нэрд цагт 10 оролдлого; буруу бол 1.2 сек хүлээлгэнэ.
@@ -18,6 +19,10 @@ const { setMember, clearMember } = require('./_lib/membersession');
 const G = require('./_lib/guard');
 const { readGroup, cleanFbProfile } = require('./_lib/settings');
 const { verify, ensureCred, normUser } = require('./_lib/creds');
+const { editFields } = require('./_lib/regfields');
+const { allRegs, updateReg } = require('./_lib/regedit');
+/* Урьсан хүний нууц ID: түүний нэвтрэх кодыг (код + утас = нэвтрэлт) урьсан хүнд ил гаргахгүйн тулд HMAC */
+const eidOf = (own) => crypto.createHmac('sha256', Buffer.from((process.env.MEMBERS_KEY || '').trim(), 'hex')).update(`ubdash-eid|${normalizeInvite(own)}`).digest('hex').slice(0, 24);
 const givenOf = (p) => (p.kind === 'member' ? String(p.m.n).trim().split(/\s+/).pop() : p.r.first);
 
 const PER_IP_HOUR = 60; // олон хүн нэг IP хуваалцдаг (мобайл оператор) тул
@@ -95,7 +100,8 @@ async function me(req, res) {
       const all = (raw || []).map(open).filter(Boolean);
       tree = buildTree(all, c);
       invitees = all.filter((r) => normalizeInvite(r.invite) === c).reverse()
-        .map((r) => ({ t: r.t, last: r.last, first: r.first, dob: r.dob || null, age: age(r.dob), gender: r.gender || null, phone: r.phone, addr: r.addr, fb: r.fb || null,
+        .map((r) => ({ eid: r.own ? eidOf(r.own) : null, t: r.t, last: r.last, first: r.first, dob: r.dob || null, age: age(r.dob), gender: r.gender || null, phone: r.phone, addr: r.addr, fb: r.fb || null,
+          party: r.otherParty === true ? 'yes' : r.otherParty === false ? 'no' : '', partyName: r.partyName || '', edited: r.u || null,
           invited: r.own ? counts[normalizeInvite(r.own)] || 0 : 0 }));
     } catch (e) { storage = false; }
   }
@@ -130,15 +136,39 @@ async function setFb(req, res) {
   } catch (e) { return send(res, 502, { error: 'store_error' }); }
 }
 
+/* Урьсан хүн (гишүүн эсвэл бүртгүүлэгч) өөрийн урилгаар шууд бүртгүүлсэн хүний мэдээллийг засна. Утасны дугаар өөрчлөгдөхгүй. */
+async function editInvitee(req, res) {
+  const s0 = await G.memberUser(req);
+  if (!s0) return send(res, 401, { error: 'login_required' });
+  if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });
+  const c = s0.code, b = req.body || {};
+  if (!/^[0-9a-f]{24}$/.test(String(b.eid || ''))) return send(res, 400, { error: 'eid' });
+  if (await G.limit(`edinv:${c}`, 60, 3600)) return send(res, 429, { error: 'rate_limited' });
+  try {
+    const hit = (await allRegs()).find((x) => normalizeInvite(x.r.invite) === c && x.r.own && eidOf(x.r.own) === b.eid);
+    if (!hit) return send(res, 404, { error: 'not_found' });
+    const { vals, bad } = editFields(b.fields || {}, false);
+    if (bad.length) return send(res, 400, { error: 'invalid', fields: bad });
+    const next = await updateReg(hit, vals, 'inviter');
+    await G.audit(req, 'reg_edit_inv', `${next.last} ${next.first} · урьсан ${fmtInvite(c)}`);
+    return send(res, 200, { ok: true, invitee: { eid: b.eid, t: next.t, last: next.last, first: next.first, dob: next.dob || null, age: age(next.dob), gender: next.gender || null, phone: next.phone, addr: next.addr, fb: next.fb || null,
+      party: next.otherParty === true ? 'yes' : next.otherParty === false ? 'no' : '', partyName: next.partyName || '', edited: next.u } });
+  } catch (e) {
+    if (e.code === 'conflict') return send(res, 409, { error: 'conflict' });
+    return send(res, 502, { error: 'store_error' });
+  }
+}
+
 module.exports = async function handler(req, res) {
   try { loadMembers(); } catch (e) { return send(res, 503, { error: 'not_configured' }); }
   if (req.method === 'GET') return me(req, res);
   if (req.method === 'POST') {
     if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
     if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
-    const peek = await readJson(req); req.body = peek;
+    const peek = await readJson(req, 8192); req.body = peek;
     if (peek.action === 'login') return login(req, res);
     if (peek.action === 'set_fb') return setFb(req, res);
+    if (peek.action === 'edit_invitee') return editInvitee(req, res);
     if (peek.action === 'logout') { clearMember(req, res); return send(res, 200, { ok: true }); }
     return send(res, 400, { error: 'action' });
   }

@@ -32,12 +32,12 @@
 .me-btn.is-brand.is-done{background:#1C8A4B;color:#fff}
 .me-hint{margin:10px 0 0;font-size:12.5px;color:var(--color-fg-muted);line-height:1.5}
 .me-list{list-style:none;margin:0;padding:0}
-.me-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--color-border-line);font-size:14px}
+.me-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:2px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--color-border-line);font-size:14px}
 .me-list li:first-child{border-top:0}
 .me-list a{color:var(--color-fg);font-variant-numeric:tabular-nums}
 .me-list time{color:var(--color-fg-muted);font-size:12px;font-variant-numeric:tabular-nums}
 .me-meta{grid-column:1/-1;font-size:12.5px;color:var(--color-fg-muted)}
-@media (max-width:480px){.me-row{flex-direction:column}.me-list time{display:none}.me-list li{grid-template-columns:minmax(0,1fr) auto}}
+@media (max-width:480px){.me-row{flex-direction:column}.me-list time{display:none}.me-list li{grid-template-columns:minmax(0,1fr) auto auto}}
 .me-people-head{margin-bottom:12px}
 .me-topr{display:flex;gap:8px;align-items:center}
 a.me-ghost{text-decoration:none;display:inline-flex;align-items:center}
@@ -78,3 +78,7 @@ a.me-sv:hover{background:color-mix(in oklab,var(--series-1,#E3262C) 6%,transpare
 .me-sv small{font-size:13px;color:var(--color-fg-muted,#667085)}
 a.me-sv small{color:var(--series-1,#E3262C);font-weight:600}
 .me-sv.is-done{border-left-color:#16A34A;opacity:.8}
+
+.me-edit{appearance:none;height:30px;padding:0 12px;border-radius:9px;border:1px solid var(--color-border-line);background:var(--color-panel);font:inherit;font-size:13px;font-weight:700;color:var(--color-fg);cursor:pointer;align-self:center}
+.me-edit:hover{border-color:var(--series-1);color:var(--series-1)}
+.me-edit:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}

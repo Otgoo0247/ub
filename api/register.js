@@ -13,33 +13,10 @@ const { shortName } = require('./_lib/members');
 const { setMember } = require('./_lib/membersession');
 const { cleanFbProfile } = require('./_lib/settings');
 const G = require('./_lib/guard');
-const ADDR = require('./_lib/address.json');
 
-const NAME_RE = /^[\p{L}][\p{L}\s.'’-]{0,39}$/u;
+const { NAME_RE, GENDERS, clean, dobOf, addressOf } = require('./_lib/regfields');
 const PER_IP_HOUR = 10, PER_CODE = 200;
 
-function clean(s) { return String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim(); }
-const GENDERS = ['Эрэгтэй', 'Эмэгтэй'];
-function dobOf(raw) {
-  const s = String(raw || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
-  const d = new Date(`${s}T00:00:00Z`);
-  if (Number.isNaN(+d) || d.toISOString().slice(0, 10) !== s) return null; // 2026-02-30 гэх мэт
-  if (s < '1920-01-01' || d.getTime() > Date.now()) return null;
-  return s;
-}
-function addressOf(a) {
-  if (!a || typeof a !== 'object') return null;
-  if (a.type === 'city') {
-    const list = ADDR.city.districts[a.district];
-    return list && list.includes(a.khoroo) ? { type: 'city', city: ADDR.city.name, district: a.district, khoroo: a.khoroo } : null;
-  }
-  if (a.type === 'aimag') {
-    const list = ADDR.aimags[a.aimag];
-    return list && list.includes(a.soum) ? { type: 'aimag', aimag: a.aimag, soum: a.soum } : null;
-  }
-  return null;
-}
 const ipOf = G.ipOf;
 
 /* GET /api/register?c=7KQ2M-X9D4P — урилгын холбоосын НИЙТЭД нээлттэй шалгалт (хуучин /api/invite; Vercel-ийн 12 функцийн хязгаараас болж энд нэгтгэсэн).

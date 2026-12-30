@@ -21,6 +21,8 @@ const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/adm
   /^\/api\/register\/?$/, /^\/js\/invite-address\.json$/,
   // Гишүүний өөрийн хуудас — /api/me өөрөө ub_member күүкиг шалгана; HTML/JS-д өгөгдөл байхгүй
   /^\/me\/?$/, /^\/me\.html$/, /^\/js\/me\.js$/, /^\/css\/me\.css$/, /^\/api\/me\/?$/,
+  // Урьсан хүний мэдээлэл засах цонх (/me ба админ хуваалцана; өгөгдөлгүй)
+  /^\/js\/person-form\.js$/, /^\/css\/person-form\.css$/,
   // Урилгын мод (/me-д): өгөгдөлгүй сан, загвар
   // Үйл ажиллагааны зарлал: GET — админ эсвэл гишүүний сешн, POST — зөвхөн админ (функц өөрөө шалгана)
   /^\/api\/announcements\/?$/, /^\/js\/ann\.js$/, /^\/css\/ann\.css$/,

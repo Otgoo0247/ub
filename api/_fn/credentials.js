@@ -8,7 +8,8 @@
  */
 const { send, readJson } = require('../_lib/session');
 const G = require('../_lib/guard');
-const { loadMembers, normalizeInvite, fmtInvite } = require('../_lib/members');
+const { normalizeInvite, fmtInvite } = require('../_lib/members');
+const { liveMembers } = require('../_lib/live');
 const { storeConfigured, pipeline, open, KEYS } = require('../_lib/store');
 const { allCreds, ensureMany, resetPassword } = require('../_lib/creds');
 
@@ -17,7 +18,7 @@ const given = (full) => String(full || '').trim().split(/\s+/).pop();
 /* Бүх хүн: намын гишүүд + бүртгүүлэгчид */
 async function people() {
   const out = [];
-  const data = loadMembers();
+  const data = await liveMembers();
   const meta = data.meta || {};
   Object.entries(data.khoroo || {}).forEach(([k, list]) => (list || []).forEach((m) => {
     if (!m.i) return;

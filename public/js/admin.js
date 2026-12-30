@@ -333,6 +333,38 @@
     return td;
   }
 
+  /* Засах / устгах */
+  function ib(ic, label, cls) { const b = el('button', `pf-ib${cls ? ` ${cls}` : ''}`); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = UI ? UI.ICON[ic] : ''; return b; }
+  async function regPost(body) {
+    const r = await fetch('/api/registrations', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { location.assign('/admin-login?next=/admin%23gishuun'); return { error: 'login_required' }; }
+    return r.ok ? { ok: true, ...d } : d;
+  }
+  function editReg(r) {
+    if (!window.UBPersonForm) return;
+    window.UBPersonForm.registrant({ title: 'Бүртгүүлэгчийн мэдээлэл засах', sub: `${r.name} · урилгын код ${fmtCode(r.own)}`, rec: r, withPhone: true,
+      submit: async (fields) => { const res = await regPost({ action: 'update', own: r.own, fields }); if (res.ok) loadRows(); return res; } });
+  }
+  async function delReg(r, btn) {
+    if (!window.UBPersonForm) return;
+    const yes = await window.UBPersonForm.confirm({ title: 'Бүртгүүлэгчийг устгах уу?', text: `«${r.name}» (${r.phone})-ийн бүртгэл бүрмөсөн устна. Энэ үйлдлийг буцаах боломжгүй.`,
+      extra: r.invited ? `Түүний урьсан ${r.invited} хүний бүртгэл хэвээр үлдэнэ (урьсан хүн нь «Тодорхойгүй» болно).` : 'Энэ хүн нэвтэрсэн бол автоматаар гарна.', ok: 'Устгах', danger: true });
+    if (!yes) return;
+    btn.disabled = true;
+    const res = await regPost({ action: 'delete', own: r.own });
+    if (res.ok) loadRows(); else { btn.disabled = false; alert(res.error === 'not_found' ? 'Бичлэг олдсонгүй — аль хэдийн устгагдсан байж магадгүй.' : 'Устгаж чадсангүй. Дахин оролдоно уу.'); loadRows(); }
+  }
+  function actCell(r) {
+    const c = el('td', 'r pf-actc'), w = el('span', 'pf-acts');
+    if (r.own) {
+      const e = ib('edit', `${r.name} — засах`); e.addEventListener('click', () => editReg(r));
+      const d = ib('trash', `${r.name} — устгах`, 'is-del'); d.addEventListener('click', () => delReg(r, d));
+      w.append(e, d);
+    }
+    c.append(w); return c;
+  }
+
   function partyCell(r) {
     if (r.otherParty === true) { const c = el('td', 'adm-party'); c.append(el('span', 'adm-party-y', r.partyName || 'Тийм')); return c; }
     return el('td', 'adm-muted', r.otherParty === false ? 'Үгүй' : '—');
@@ -342,7 +374,7 @@
     const wrap = el('div', 'ub-tablewrap adm-wrap');
     const t = el('table', 'ub-table adm-table');
     const tr = el('tr');
-    [['№', 'n'], ['Нэр'], ['Утас'], ['Хүйс'], ['Нас', 'n'], ['Оршин суугаа газар'], ['Өөр нам'], ['Урьсан хүн'], ['Өөрөө урьсан', 'n'], ['Бүртгүүлсэн']]
+    [['№', 'n'], ['Нэр'], ['Утас'], ['Хүйс'], ['Нас', 'n'], ['Оршин суугаа газар'], ['Өөр нам'], ['Урьсан хүн'], ['Өөрөө урьсан', 'n'], ['Бүртгүүлсэн'], ['Үйлдэл', 'r pf-actc']]
       .forEach(([h, c]) => { const th = el('th', c || null, h); th.scope = 'col'; tr.append(th); });
     const thead = el('thead'); thead.append(tr);
     const tb = el('tbody');
@@ -352,7 +384,7 @@
       const ph = el('td'); ph.append(tel);
       const nm = el('td', 'adm-name', r.name); const fa = fbLink(r.fb); if (fa) nm.append(fa);
       row.append(el('td', 'n', String(i + 1)), nm, ph, el('td', null, r.gender || '—'), el('td', 'n', r.age == null ? '—' : String(r.age)),
-        el('td', null, r.where || '—'), partyCell(r), invCell(r), el('td', r.invited ? 'n adm-has' : 'n', String(r.invited)), el('td', 'adm-date', stamp(r.t)));
+        el('td', null, r.where || '—'), partyCell(r), invCell(r), el('td', r.invited ? 'n adm-has' : 'n', String(r.invited)), el('td', 'adm-date', stamp(r.t)), actCell(r));
       tb.append(row);
     });
     t.append(thead, tb); wrap.append(t);
@@ -464,7 +496,8 @@
   $('adm-xl').addEventListener('click', () => exportXlsx());
   $('adm-alltree').addEventListener('click', openAllTree);
 
-  fetch('/api/registrations', { credentials: 'same-origin' })
+  function loadRows() {
+  return fetch('/api/registrations', { credentials: 'same-origin' })
     .then(async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) }))
     .then(({ status, d }) => {
       if (status === 401) { location.assign('/admin-login?next=/admin'); return; }
@@ -476,13 +509,15 @@
       document.dispatchEvent(new CustomEvent('adm:rows', { detail: rows }));
     })
     .catch(() => { $('adm-sum').textContent = 'Сервертэй холбогдож чадсангүй.'; });
+  }
+  loadRows();
 
   function setPeopleQuery(q) { st.q = q || ''; $('adm-q').value = st.q; st.limit = PAGE; if (rows) render(); }
   window.UBAdmin = {
     rows: () => rows, treeOf, openAllTree, fmtCode, stamp, place,
     loadAtt, attItems: () => att.items, setAttEvent, exportAtt,
     loadCred, exportCred, credItems: () => cr.items,
-    loadCfg, exportPeople: exportXlsx, setPeopleQuery,
+    loadCfg, exportPeople: exportXlsx, setPeopleQuery, loadRows,
     mountAnn: () => (window.UBAnnAdmin ? window.UBAnnAdmin.mount($('adm-ann-box')) : null),
     mountAimag: () => { if (window.UBAimag) window.UBAimag.mount(); },
   };

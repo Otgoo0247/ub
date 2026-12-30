@@ -90,7 +90,7 @@
     if (page === 'samb') { needAnn(); needAtt(); needLeaders(); renderHome(); }
     if (page === 'hunam' && window.dash) requestAnimationFrame(() => { window.dash.refresh(); window.dispatchEvent(new Event('resize')); });
     if (page === 'salbar' && api) api.mountAimag();
-    if (page === 'gishuun') subnav(arg === 'erh' ? 'erh' : 'urisan');
+    if (page === 'gishuun') subnav(arg === 'erh' || arg === 'nam' ? arg : 'urisan');
     if (page === 'arga') { needAnn(); needAtt(); renderEvents(); }
     if (page === 'irts' && api) { Promise.resolve(needAtt()).then(() => api.setAttEvent(arg || '')); }
     if (page === 'zarlal' && api) { const p = api.mountAnn(); if (arg && p) p.then(() => (arg === 'new' ? window.UBAnnAdmin.focusNew() : arg.startsWith('new:') ? window.UBAnnAdmin.focusNew(arg.slice(4)) : window.UBAnnAdmin.edit(arg))); }
@@ -108,11 +108,13 @@
     document.querySelectorAll('.adm-subnav [data-sub]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sub === which)));
     $('adm-people').hidden = which !== 'urisan';
     $('adm-cred').hidden = which !== 'erh';
+    $('adm-mem').hidden = which !== 'nam';
     $('adm-xl').hidden = which !== 'urisan'; $('adm-alltree').hidden = which !== 'urisan';
     if (which === 'erh' && A()) A().loadCred();
+    if (which === 'nam' && window.UBAdmMembers) window.UBAdmMembers.show();
   }
   document.querySelectorAll('.adm-subnav [data-sub]').forEach((b) => b.addEventListener('click', () => {
-    history.replaceState(null, '', b.dataset.sub === 'erh' ? '#gishuun/erh' : '#gishuun'); subnav(b.dataset.sub);
+    history.replaceState(null, '', b.dataset.sub === 'urisan' ? '#gishuun' : `#gishuun/${b.dataset.sub}`); subnav(b.dataset.sub);
   }));
 
   /* ---------- Хажуугийн цэс (гар утсанд гулсдаг) ---------- */
@@ -558,7 +560,7 @@
     revoke_all: ['Бүх төхөөрөмжөөс гаргасан', 'violet'], logout_idle: ['Идэвхгүй тул гарсан', 'gray'], cred_view: ['Нууц үгийн жагсаалт нээсэн', 'amber'],
     cred_generate: ['Нэвтрэх эрх үүсгэсэн', 'blue'], cred_reset: ['Нууц үг шинэчилсэн', 'amber'], ann_create: ['Зарлал нийтэлсэн', 'blue'], ann_update: ['Зарлал зассан', 'blue'],
     ann_delete: ['Зарлал устгасан', 'rose'], attendance_delete: ['Ирц устгасан', 'rose'], leaders_replace: ['Ахлагчдын Excel шинэчилсэн', 'blue'], leaders_clear: ['Ахлагчдын бүртгэл устгасан', 'rose'],
-    settings_fb: ['FB группын холбоос', 'blue'], task_create: ['Ажил нэмсэн', 'blue'], task_update: ['Ажил зассан', 'blue'], task_done: ['Ажил дууссан', 'green'], task_delete: ['Ажил устгасан', 'rose'], survey_create: ['Судалгаа үүсгэсэн', 'blue'], survey_update: ['Судалгаа зассан', 'blue'], survey_open: ['Судалгаа нийтэлсэн', 'green'], survey_closed: ['Судалгаа хаасан', 'gray'], survey_draft: ['Судалгаа ноорог болгосон', 'gray'], survey_delete: ['Судалгаа устгасан', 'rose'],
+    settings_fb: ['FB группын холбоос', 'blue'], task_create: ['Ажил нэмсэн', 'blue'], task_update: ['Ажил зассан', 'blue'], task_done: ['Ажил дууссан', 'green'], task_delete: ['Ажил устгасан', 'rose'], survey_create: ['Судалгаа үүсгэсэн', 'blue'], survey_update: ['Судалгаа зассан', 'blue'], survey_open: ['Судалгаа нийтэлсэн', 'green'], survey_closed: ['Судалгаа хаасан', 'gray'], survey_draft: ['Судалгаа ноорог болгосон', 'gray'], survey_delete: ['Судалгаа устгасан', 'rose'], reg_edit: ['Бүртгүүлэгч зассан', 'blue'], reg_delete: ['Бүртгүүлэгч устгасан', 'rose'], reg_edit_inv: ['Урьсан хүн мэдээлэл зассан', 'blue'], member_edit: ['Гишүүн зассан', 'blue'], member_delete: ['Гишүүн устгасан', 'rose'], member_restore: ['Гишүүн сэргээсэн', 'green'],
   };
   const fmt = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : `${ymd(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
   const device = (ua) => { const u = String(ua || ''); const os = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'macOS' : /Linux/.test(u) ? 'Linux' : '';
