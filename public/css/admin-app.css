@@ -1,7 +1,7 @@
-/* admin-app.css — админ хэсгийн (/admin) шинэ бүтэц: хар хөх хажуугийн цэс, дээд мөр, хуудасны гарчиг, KPI, таб, шүүлтүүр, хүснэгт.
+/* admin-app.css — админ хэсгийн (/admin) шинэ бүтэц: зөөлөн саарал хажуугийн цэс, дээд мөр, хуудасны гарчиг, KPI, таб, шүүлтүүр, хүснэгт.
    Өнгийг body.adm-body дээр тодорхойлно — dialog-ууд (урилгын мод г.м.) ч мөн адил өнгө авна. */
 body.adm-body{
-  --a-navy:#111114;--a-navy2:#1C1C22;
+  --a-navy:#3A3F4B;--a-navy2:#2D3139;
   --a-bg:#F4F6FB;--a-card:#FFFFFF;--a-line:#E6EAF2;--a-line2:#EEF1F6;--a-head:#F7F9FC;
   --a-ink:#0F172A;--a-muted:#64748B;
   --a-acc:#E3262C;--a-acc2:#C41C22;--a-acc-soft:#FDECEC;
@@ -42,11 +42,11 @@ body.adm-body{
 /* Хажуугийн цэс */
 .adm-side{position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:30px 18px 0;
   background:linear-gradient(180deg,var(--a-navy) 0%,var(--a-navy2) 100%);color:#fff;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;z-index:40}
-.adm-brand{display:flex;flex-direction:column;gap:10px;padding:0 12px 8px;color:#fff;text-decoration:none}
-.adm-brand-row{display:flex;align-items:flex-end;gap:8px}
-.adm-brand img{display:block;height:42px;width:auto}
-.adm-brand-tag{font-size:30px;font-weight:900;line-height:.95;color:#FF3B41;letter-spacing:-.02em}
-.adm-brand-sub{font-size:14px;font-weight:600;color:rgba(255,255,255,.9)}
+.adm-brand{display:flex;align-items:center;gap:14px;padding:0 10px 6px;color:#fff;text-decoration:none}
+.adm-brand-logo{flex:none;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.adm-brand-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.adm-brand-tx b{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.adm-brand-tx span{font-size:12.5px;font-weight:500;color:rgba(255,255,255,.72);white-space:nowrap}
 .adm-nav{display:flex;flex-direction:column;gap:4px}
 .adm-nav-h{margin:28px 14px 10px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.42)}
 .adm-nav-a{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;color:rgba(255,255,255,.86);text-decoration:none;font-size:15.5px;font-weight:600;transition:background .15s,color .15s}
@@ -58,7 +58,7 @@ body.adm-body{
 .adm-nav-a.is-active .adm-nbadge{background:rgba(255,255,255,.24)}
 .adm-side-foot{display:flex;flex-direction:column;gap:4px;margin:24px 0 16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
 .adm-side-deco{position:relative;flex:none;display:block;width:calc(100% + 36px);height:110px;margin:auto -18px 0;pointer-events:none}
-.adm-scrim{position:fixed;inset:0;background:rgba(17,17,20,.45);z-index:35}
+.adm-scrim{position:fixed;inset:0;background:rgba(30,33,40,.45);z-index:35}
 
 /* Дээд мөр */
 .adm-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:76px;padding:0 36px;background:var(--a-card);border-bottom:1px solid var(--a-line)}
@@ -103,8 +103,8 @@ body.adm-body{
 .adm-pop-empty{margin:0;padding:22px 16px;text-align:center;font-size:14px;color:var(--a-muted)}
 
 /* Хайлтын цонх */
-.adm-palette{width:min(640px,92vw);margin:12vh auto auto;padding:0;border:1px solid var(--a-line);border-radius:18px;background:var(--a-card);color:var(--a-ink);box-shadow:0 30px 80px -20px rgba(17,17,20,.5);overflow:hidden}
-.adm-palette::backdrop{background:rgba(17,17,20,.45);backdrop-filter:blur(2px)}
+.adm-palette{width:min(640px,92vw);margin:12vh auto auto;padding:0;border:1px solid var(--a-line);border-radius:18px;background:var(--a-card);color:var(--a-ink);box-shadow:0 30px 80px -20px rgba(30,33,40,.5);overflow:hidden}
+.adm-palette::backdrop{background:rgba(30,33,40,.45);backdrop-filter:blur(2px)}
 .adm-pal-in{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--a-line);color:var(--a-muted)}
 .adm-pal-in input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:17px;color:var(--a-ink);outline:none}
 .adm-pal-in input::-webkit-search-cancel-button{display:none}
@@ -341,6 +341,15 @@ body.adm-body{
 .adm-app #adm-ann-box{padding:28px}
 .adm-app .ub-mdlg-btn.is-brand{background:var(--a-acc);border-color:var(--a-acc)}
 
+/* Хүн ам, гишүүнчлэл (Улаанбаатарын дашбоард) — ub.css-ийн хэсгүүдийг админы карттай тааруулна */
+.adm-ubdash{display:flex;flex-direction:column;gap:20px;min-width:0}
+.adm-app .adm-ubdash .ub-card,.adm-app .adm-ubdash .ub-kpi{border:1px solid var(--a-line);border-radius:18px;box-shadow:var(--a-shadow)}
+.adm-app .adm-ubdash .ub-card{padding:24px}
+.adm-app .adm-ubdash .ub-filters.adm-card{padding:18px 22px;gap:12px 14px}
+.adm-app .adm-ubdash .ub-kpi.is-brand{background:linear-gradient(135deg,#F0393F 0%,#E3262C 55%,#B8171D 100%);border-color:transparent}
+.adm-app .dash-status{margin:0}
+.adm-app .dash-status[hidden]{display:none}
+
 /* Аюулгүй байдал */
 .adm-sec{padding:0}
 .adm-sec .adm-cardhead-0{padding-bottom:4px}
@@ -367,7 +376,7 @@ body.adm-body{
 @media (max-width:1024px){
   .adm-app{grid-template-columns:minmax(0,1fr);background:none}
   .adm-side{position:fixed;left:0;top:0;bottom:0;width:288px;transform:translateX(-100%);transition:transform .22s ease;visibility:hidden}
-  .adm-side.is-open{transform:none;visibility:visible;box-shadow:20px 0 50px rgba(17,17,20,.35)}
+  .adm-side.is-open{transform:none;visibility:visible;box-shadow:20px 0 50px rgba(30,33,40,.35)}
   .adm-iconbtn.adm-burger{display:inline-flex}
   .adm-top{padding:0 16px;gap:8px;height:68px}
   .adm-searchbtn{min-width:0;flex:1}
@@ -389,3 +398,112 @@ body.adm-body{
 }
 @media (prefers-reduced-motion:reduce){.adm-side{transition:none}}
 @media print{.adm-side,.adm-top,.adm-ph-btns,.adm-filters{display:none}.adm-app{display:block}}
+
+/* =====================================================================
+   Дизайн 2 — тайван, цэгцтэй: нимгэн шугам, нэг улаан аялгуу, Onest үсэг,
+   логоны нимгэн гурвалжин шугамыг (SDS «онгоц») цорын ганц чимэг болгон ашиглана.
+   ===================================================================== */
+body.adm-body{
+  --a-bg:#F1F2F4;--a-line:#E2E4E9;--a-line2:#ECEEF1;--a-head:#F8F9FA;
+  --a-ink:#1E2330;--a-muted:#667085;
+  --a-navy:#343945;--a-navy2:#2A2E37;
+  --a-shadow:none;
+  --a-tri:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160' fill='none' stroke='white' stroke-width='1.3'%3E%3Cpath d='M6 54 196 8 138 156Z' stroke-opacity='.34'/%3E%3Cpath d='M6 54 104 76' stroke-opacity='.22'/%3E%3Cpath d='M138 156 104 76' stroke-opacity='.14'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme:dark){
+  body.adm-body{--a-bg:#15171B;--a-card:#1D2026;--a-line:#2C3038;--a-line2:#252930;--a-head:#21242A;--a-ink:#E8EAEE;--a-muted:#9AA1AE;--a-navy:#23262D;--a-navy2:#1C1F25}
+}
+
+/* Үсэг */
+.adm-title{font-size:clamp(26px,2.4vw,34px);letter-spacing:-.03em;line-height:1.08}
+.adm-subtitle{margin-top:6px;font-size:15.5px}
+.adm-h2{font-size:17.5px;font-weight:700;letter-spacing:-.01em}
+.adm-app .adm-sub,.adm-pal-g{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
+
+/* Хажуугийн цэс: идэвхтэй мөрийг улаан зураасаар, бүтэн улаан дэвсгэргүй */
+.adm-nav-h{margin:26px 14px 8px;font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:rgba(255,255,255,.46)}
+.adm-nav{gap:2px}
+.adm-nav-a{position:relative;padding:11px 14px;border-radius:10px;font-size:15px;font-weight:500;color:rgba(255,255,255,.8)}
+.adm-nav-a .adm-ic{width:20px;height:20px;color:rgba(255,255,255,.58);transition:color .15s}
+.adm-nav-a:hover{background:rgba(255,255,255,.06)}
+.adm-nav-a:hover .adm-ic{color:#fff}
+.adm-nav-a.is-active{background:rgba(255,255,255,.1);box-shadow:none;font-weight:650;color:#fff}
+.adm-nav-a.is-active::before{content:"";position:absolute;left:-18px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:var(--a-acc)}
+.adm-nav-a.is-active .adm-ic{color:#FF6166}
+.adm-nav-a.is-active .adm-nbadge{background:var(--a-acc)}
+.adm-brand{padding-bottom:4px}
+.adm-brand-logo{width:48px;height:48px;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.adm-side-deco{height:150px}
+
+/* Дээд мөр — хагас тунгалаг */
+.adm-top{height:70px;background:color-mix(in oklab,var(--a-card) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px)}
+.adm-avatar{width:42px;height:42px;font-size:14px}
+.adm-iconbtn{width:44px;height:44px;border-radius:11px}
+
+/* Товч, оролт */
+.adm-btn{height:46px;padding:0 20px;border-radius:11px;font-size:15px;box-shadow:none}
+.adm-btn.is-primary{box-shadow:inset 0 -1px 0 rgba(0,0,0,.14)}
+.adm-btn:not(.is-primary):hover{border-color:#C9CDD5;background:var(--a-head)}
+.adm-search input,.adm-app .adm-sel .dash-select,.adm-date-in,.adm-clear,.adm-ghostbtn{height:48px;border-radius:11px;font-size:15.5px}
+.adm-filters{gap:12px;padding:20px 24px}
+.adm-sum{margin:-6px 24px 12px}
+.adm-cbody{padding:0 24px 24px}
+
+/* Карт: сүүдэргүй, нимгэн хүрээ */
+.adm-card{border-radius:16px;box-shadow:none}
+.adm-cardhead{padding:22px 24px 0}
+.adm-ch-pad{padding:22px 24px 4px}
+
+/* KPI — тусдаа хайрцагнууд биш, нэг «тооны мөр»; нүднүүдийг нимгэн шугам тусгаарлана */
+.adm-kpis,.adm-app .adm-ubdash .ub-kpis{gap:0;background:var(--a-card);border:1px solid var(--a-line);border-radius:16px;overflow:hidden}
+.adk,.adm-app .ag-kpis .adm-kpi,.adm-app .adm-ubdash .ub-kpi{border:0;border-radius:0;box-shadow:-1px 0 0 var(--a-line),0 -1px 0 var(--a-line);background:transparent}
+.adk{padding:22px 24px;gap:12px}
+.adk-ic{width:40px;height:40px;padding:10px;border-radius:10px}
+.adk-l{font-size:14.5px;font-weight:600;color:var(--a-muted)}
+.adk-v,.adm-app .adm-ubdash .ub-kpi-v,.adm-trend-sum b,.adm-top-n{font-variant-numeric:proportional-nums;font-feature-settings:'tnum' 0}
+.adk-v{font-size:clamp(30px,2.6vw,40px);letter-spacing:-.03em}
+.adk-s{font-size:14px}
+.adk.is-brand,.adm-app .ag-kpis .adm-kpi.is-brand,.adm-app .adm-ubdash .ub-kpi.is-brand{background:var(--a-acc) var(--a-tri) no-repeat right -24px top -18px/150px auto;box-shadow:none;color:#fff}
+.adk.is-brand .adk-l{color:rgba(255,255,255,.9)}
+.adk.is-brand .adk-ic{background:rgba(255,255,255,.16)}
+.adk-deco{display:none}
+.adm-app .adm-ubdash .ub-kpi{padding:20px 22px}
+
+/* Хүснэгт */
+.adm-t thead th{padding:15px 24px;font-size:13.5px;background:var(--a-head)}
+.adm-t td{padding:17px 24px}
+.adm-t.is-compact td,.adm-t.is-compact thead th{padding:13px 18px}
+.adm-t.is-compact td:first-child,.adm-t.is-compact thead th:first-child,.adm-t.is-events td:first-child,.adm-t.is-events thead th:first-child{padding-left:24px}
+.adm-t tbody tr:hover td{background:color-mix(in oklab,var(--a-acc-soft) 40%,transparent)}
+.adm-two b{font-size:15.5px;font-weight:650}
+.adm-two small{font-size:14px}
+.adm-rowbtn{height:40px;font-size:15px;padding:0 14px 0 16px;border-radius:10px}
+
+/* Таб */
+.adm-ctabs{padding:0 24px;gap:4px 30px}
+.adm-ctabs button{height:60px;font-size:16px;font-weight:600}
+.adm-count{font-size:13px;border-radius:8px;padding:3px 9px}
+.adm-subnav{border-radius:13px;padding:5px}
+.adm-subnav button{height:40px;border-radius:9px;font-size:14.5px}
+
+/* Огнооны хавтан, шошго */
+.adm-dtile{width:60px;height:60px;border-radius:12px;background:var(--a-acc-soft);color:var(--a-acc)}
+.adm-dtile b{font-size:24px}
+.adm-dtile span{font-size:12.5px;margin-top:4px}
+.adm-pill{height:32px;padding:0 13px;font-size:14px}
+
+/* Хүн ам, гишүүнчлэл — ub.css-ийн картыг мөн адил */
+.adm-app .adm-ubdash .ub-card{border-radius:16px;box-shadow:none}
+.adm-app .adm-ubdash .ub-filters.adm-card{border-radius:16px}
+
+/* Дэлгэцийн хэмжээ (энэ давхаргын дүрмүүдэд) */
+@media (max-width:1280px){.adm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .adm-kpis{grid-template-columns:minmax(0,1fr)}
+  .adk{padding:18px}
+  .adm-filters{padding:16px}
+  .adm-ctabs{padding:0 16px}
+  .adm-cbody{padding:0 16px 16px}
+  .adm-sum{margin:-4px 16px 10px}
+  .adm-nav-a.is-active::before{left:-18px}
+}

@@ -196,7 +196,7 @@
       if (changed) { writeParams(); schedule(); }
     },
     resetParams() { params = { ...DEFAULTS }; writeParams(); schedule(); },
-    refresh() {},
+    refresh() { schedule(); }, // нуугдаж байсан хэсэг харагдах болоход дахин зурна (админ хуудас)
     setLink() {},
   };
 

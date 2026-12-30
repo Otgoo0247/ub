@@ -12,26 +12,19 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#E3262C">
   <script src="js/role.js?v=20261120-25"></script>
-  <link rel="stylesheet" href="css/tokens.css?v=20261120-25">
+  <link rel="stylesheet" href="css/tokens.css?v=20261229-5">
   <link rel="stylesheet" href="css/ub.css?v=20261120-25">
   <link rel="stylesheet" href="css/tree.css?v=20261120-25">
-  <link rel="stylesheet" href="css/admin.css?v=20261217-3">
-  <link rel="stylesheet" href="css/aimag.css?v=20261217-10">
   <link rel="stylesheet" href="css/ann.css?v=20261120-25">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
-  <script src="js/dash-runtime.js?v=20261120-25" defer></script>
+  <script src="js/dash-runtime.js?v=20261229-4" defer></script>
   <script src="js/config.js?v=20261120-25" defer></script>
   <script src="js/app.js?v=20261120-25" defer></script>
   <script src="js/ann.js?v=20261120-25" defer></script>
   <script src="js/members.js?v=20261120-25" defer></script>
   <script src="js/xlsx-lite.js?v=20261120-25" defer></script>
-  <script src="js/party.js?v=20261120-25" defer></script>
   <script src="js/tree.js?v=20261120-25" defer></script>
-  <script src="js/leaders-clean.js?v=20261217-8" defer></script>
-  <script src="js/topojson-client.min.js?v=3.1.0" defer></script>
-  <script src="js/aimag-view.js?v=20261217-10" defer></script>
-  <script src="js/aimag-dash.js?v=20261217-10" defer></script>
-  <script src="js/session.js?v=20261120-25" defer></script>
+  <script src="js/session.js?v=20261229-4" defer></script>
 </head>
 <body>
   <main id="dash-root">
@@ -44,18 +37,11 @@
       </header>
 
       <div class="ub-filters" id="ub-filters" role="group" aria-label="Шүүлтүүр">
-        <label class="ub-field" data-for="admin"><span>Бүс</span>
-          <select class="dash-select" id="ub-nat-region" aria-label="Бүс сонгох"><option value="">Бүх бүс</option></select></label>
-        <label class="ub-field" data-for="admin"><span>Аймаг / нийслэл</span>
-          <select class="dash-select" id="ub-nat-aimag" aria-label="Аймаг сонгох"><option value="">Бүх аймаг</option></select></label>
-        <label class="ub-field ub-aimagonly" data-for="admin"><span>Сум</span>
-          <select class="dash-select" id="ub-nat-soum" aria-label="Сум сонгох"><option value="">Бүх сум</option></select></label>
-        <i data-draw="aimag-sync" class="ag-sync" aria-hidden="true"></i>
-        <label class="ub-field ub-ubonly"><span>Дүүрэг</span>
+        <label class="ub-field"><span>Дүүрэг</span>
           <select class="dash-select" data-draw="sel-district" data-source="district_m" aria-label="Дүүрэг сонгох"></select></label>
-        <label class="ub-field ub-ubonly"><span>Хороо</span>
+        <label class="ub-field"><span>Хороо</span>
           <select class="dash-select" data-draw="sel-khoroo" data-source="khoroo_m" aria-label="Хороо сонгох"></select></label>
-        <label class="ub-field ub-field-wide ub-ubonly"><span>Үзүүлэлт</span>
+        <label class="ub-field ub-field-wide"><span>Үзүүлэлт</span>
           <select class="dash-select" id="ub-metric" aria-label="Үзүүлэлт сонгох">
             <option value="pop">Хүн амын тоо</option>
             <option value="vote18">Сонгуулийн нас (18+)</option>
@@ -64,33 +50,28 @@
             <option value="mem_rate">10 000 хүнд ногдох гишүүн</option>
             <option value="gerpct">Гэр хорооллын хүн амын хувь (хилийн файл)</option>
           </select></label>
-        <label class="ub-field ub-field-base ub-ubonly" hidden><span>Суурь зураг</span>
+        <label class="ub-field ub-field-base" hidden><span>Суурь зураг</span>
           <select class="dash-select" id="ub-base" aria-label="Суурь зураг сонгох">
             <option value="carto">Цайвар (CARTO)</option>
             <option value="osm">OpenStreetMap</option>
             <option value="sat">Хиймэл дагуул (Esri)</option>
             <option value="none">Байхгүй</option>
           </select></label>
-        <label class="ub-field ub-field-op ub-ubonly" hidden><span>Будгийн тод байдал</span>
+        <label class="ub-field ub-field-op" hidden><span>Будгийн тод байдал</span>
           <input type="range" class="ub-range" id="ub-op" min="15" max="100" step="5" value="50" aria-label="Хороодын будгийн тод байдал"></label>
-        <div class="ub-field ub-ubonly"><span id="ub-level-label">Зургийн түвшин</span>
+        <div class="ub-field"><span id="ub-level-label">Зургийн түвшин</span>
           <div class="ub-seg" role="group" aria-labelledby="ub-level-label">
             <button type="button" class="ub-seg-btn" data-level="khoroo">Хороо</button>
             <button type="button" class="ub-seg-btn" data-level="district">Дүүрэг</button>
           </div></div>
         <button type="button" class="ub-reset" id="ub-reset" hidden>Шүүлтүүр цэвэрлэх</button>
-        <button type="button" class="ub-reset" id="ub-nat-reset" data-for="admin" hidden>Бүх улс руу буцах</button>
         <div class="ub-actions">
           <a class="ub-elx-open is-alt ub-admin-link" href="/irts" data-for="member">Ирц бүртгүүлэх</a>
           <a class="ub-elx-open ub-admin-link" href="/me" data-for="member">Миний мэдээлэл</a>
-          <a class="ub-elx-open is-alt ub-admin-link" href="#ub-aimag" data-for="admin">21 аймаг</a>
-          <a class="ub-elx-open is-alt ub-admin-link" href="/admin" data-for="admin">Админ</a>
-          <button type="button" class="ub-elx-open is-alt" id="ub-party" aria-haspopup="dialog" data-for="admin">Намын гишүүд</button>
-          <button type="button" class="ub-elx-open" id="ub-election" aria-haspopup="dialog" data-for="admin">Бүртгэл</button>
         </div>
       </div>
 
-      <section class="ub-kpis ub-ubonly" id="ub-kpis" aria-label="Гол үзүүлэлтүүд">
+      <section class="ub-kpis" id="ub-kpis" aria-label="Гол үзүүлэлтүүд">
         <div class="ub-kpi" id="kpi-pop"><span class="ub-kpi-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 1 0 0-6M19 20c0-2.6-1.4-4.6-3.5-5.5"/></svg></span><span class="ub-kpi-l">Хүн ам, бүгд</span>
           <b class="ub-kpi-v" data-draw="sum" data-k="pop" data-f="int" data-source="summary" data-field="pop" data-row="0">—</b><span class="ub-kpi-u">хүн</span></div>
         <div class="ub-kpi has-ring" id="kpi-vote"><span class="ub-kpi-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20V9h12v11M9 9V5h6v4M10 13l1.5 1.5L15 11"/></svg></span><span class="ub-kpi-ring" data-draw="ring" data-k="vote_pct" data-source="summary"></span><span class="ub-kpi-l">Сонгуулийн нас (18+)</span>
@@ -105,18 +86,7 @@
           <b class="ub-kpi-v" data-draw="sum" data-k="mem_rate" data-f="dec1" data-source="summary" data-field="mem_rate" data-row="0">—</b><span class="ub-kpi-u">гишүүн</span></div>
       </section>
 
-      <section class="ub-card ag-dash" id="ub-aimag" data-for="admin" aria-labelledby="ub-aimag-t">
-        <div class="ub-card-head ag-dash-head">
-          <div>
-            <h2 class="ub-h2" id="ub-aimag-t">21 аймгийн ахлагчид</h2>
-            <p class="ub-note" id="ub-aimag-meta">Ачаалж байна…</p>
-          </div>
-          <a class="ag-dash-link" href="/admin#aimag">Excel-ээр шинэчлэх →</a>
-        </div>
-        <div id="ub-aimag-body"></div>
-      </section>
-
-      <section class="ub-card ub-mapcard ub-ubonly" id="ub-map-card">
+      <section class="ub-card ub-mapcard" id="ub-map-card">
         <div class="ub-card-head">
           <h2 class="ub-h2"><span data-draw="metric-label">—</span></h2>
           <p class="ub-note">Хороо эсвэл дүүрэг дээр дарж сонгоно. Зургийг чирж зөөнө, Ctrl + хулганы дугуйгаар томруулна.</p>
@@ -145,19 +115,10 @@
               </div>
             </div>
           </figure>
-          <div class="ub-mapside" data-for="admin">
-            <section class="ub-names-side" id="ub-names-side" aria-labelledby="ub-names-t">
-              <p class="ub-sel-k">Гишүүдийн нэрс <span class="ub-lock" title="Нэвтэрсэн хэрэглэгчид л харагдана">🔒</span></p>
-              <h3 class="ub-sel-t" id="ub-names-t"><span data-draw="scope-name" data-source="summary" data-field="scope" data-row="0">—</span></h3>
-              <div class="ub-names" id="ub-names">
-                <div data-draw="member-list"></div>
-              </div>
-            </section>
-          </div>
         </div>
       </section>
 
-      <section class="ub-card ub-uni ub-ubonly" id="ub-unistud" hidden>
+      <section class="ub-card ub-uni" id="ub-unistud" hidden>
         <h2 class="ub-h2">Их, дээд сургуулийн суралцагчид, мэргэжлийн чиглэлээр</h2>
         <p class="ub-note">Дипломын болон бакалаврын боловсролын суралцагчид. Газрын зургийн «Их, дээд сургууль» чагтыг авахад энэ хэсэг нуугдана.</p>
         <div class="ub-uni-stats" data-draw="uni-stats" data-source="uni_students"></div>
@@ -171,59 +132,7 @@
         <div class="ub-uni-table" data-draw="uni-table" data-source="uni_students"></div>
       </section>
 
-      <section class="ub-card ub-ubonly" id="ub-members" data-for="admin">
-        <div class="ub-card-head">
-          <h2 class="ub-h2">Гишүүдийн бүтэц</h2>
-          <p class="ub-note"><span data-draw="scope-name" data-source="mem_scope" data-field="scope" data-row="0">—</span>:
-            <b data-draw="sum" data-k="members" data-f="int" data-source="mem_scope" data-field="members" data-row="0">—</b> гишүүн.</p>
-        </div>
-        <p class="ub-supp ub-mem-zero" hidden>Энэ хүрээнд бүртгэлтэй гишүүн алга.</p>
-        <p class="ub-supp ub-mem-supp" hidden>Хувь хүнийг таних эрсдэлээс сэргийлж энэ хүрээний хүйс, нас, хөдөлгөөний задаргааг нууцалсан.</p>
-        <div class="ub-mem-grid">
-          <div class="ub-mem-detail">
-            <div class="ub-mem-col">
-              <p class="ub-split-t">Хүйс</p>
-              <div class="ub-gender" data-draw="mem-gender" data-source="mem_scope"></div>
-              <div class="ub-anket-box" data-draw="mem-anket" data-source="mem_scope"></div>
-            </div>
-            <div class="ub-mem-col">
-              <div class="ub-msub">
-                <p class="ub-split-t">Насны бүлэг</p>
-                <div class="ub-chart ub-chart-s" data-draw="mem-age" data-source="mem_scope"></div>
-              </div>
-            </div>
-            <div class="ub-mem-col">
-              <div class="ub-msub">
-                <p class="ub-split-t">Хөдөлгөөн</p>
-                <div class="ub-chart ub-chart-s" data-draw="mem-move" data-source="mem_scope"></div>
-              </div>
-            </div>
-          </div>
-          <div class="ub-sel-kh" hidden>
-            <p class="ub-split-t">Хороодын гишүүд</p>
-            <div class="ub-chart ub-chart-s" data-draw="mem-khoroos" data-source="khoroo_m"></div>
-            <p class="ub-note" data-draw="mem-khoroos-note">—</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="ub-card ub-ubonly" id="ub-monthly" data-for="admin">
-        <div class="ub-card-top">
-          <div>
-            <h2 class="ub-h2">Шинээр бүртгэгдсэн гишүүд, сараар</h2>
-            <p class="ub-note">Хот даяар, «Шинэ» төлөвтэй гишүүдийн бүртгэлийн огноогоор. Сүүлийн 12 сарыг тод улаанаар.</p>
-          </div>
-          <div class="ub-segmini" id="ub-mrange" role="group" aria-label="Хугацаа">
-            <button type="button" data-r="all" aria-pressed="true">Бүгд</button>
-            <button type="button" data-r="24" aria-pressed="false">24 сар</button>
-            <button type="button" data-r="12" aria-pressed="false">12 сар</button>
-          </div>
-        </div>
-        <div class="ub-mstats" data-draw="monthly-stats" data-source="members_monthly"></div>
-        <div class="ub-chart ub-chart-m" data-draw="chart-monthly" data-source="members_monthly"></div>
-      </section>
-
-      <section class="ub-card ub-ubonly" id="ub-votecard">
+      <section class="ub-card" id="ub-votecard">
         <h2 class="ub-h2">Сонгуулийн насны хүн ам, дүүргээр</h2>
         <p class="ub-note">2026.11.19-ний нэгтгэлээр. Баар бүр 100%; улаан хэсгийн хувиар эрэмбэлсэн.</p>
         <div class="ub-twin">
@@ -248,7 +157,7 @@
         </div>
       </section>
 
-      <section class="ub-card ub-ubonly" id="ub-housing">
+      <section class="ub-card" id="ub-housing">
         <h2 class="ub-h2">Хүн амын амьдрах орчин, дүүргээр</h2>
         <p class="ub-note">Хилийн файлын (2024) мэдээгээр; шинэ нэгтгэлд энэ задаргаа байхгүй. Гэр хорооллын хувиар эрэмбэлсэн.</p>
         <div class="ub-keys" aria-hidden="true">
@@ -258,7 +167,7 @@
         <div class="ub-chart ub-chart-h" data-draw="chart-housing" data-source="district_m"></div>
       </section>
 
-      <section class="ub-card ub-ubonly" id="ub-table-card">
+      <section class="ub-card" id="ub-table-card">
         <div class="ub-table-head ub-card-top">
           <div>
             <h2 class="ub-h2">Хорооны жагсаалт</h2>

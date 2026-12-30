@@ -60,7 +60,7 @@
 
   /* ---------- Хуудаснууд, шилжилт ---------- */
   const PAGES = {
-    samb: 'Хяналтын самбар', salbar: 'Салбарын сүлжээ', gishuun: 'Гишүүнчлэл', surguuli: 'Сургууль, ЕБС', dotuur: 'Дотуур байр',
+    samb: 'Хяналтын самбар', hunam: 'Хүн ам, гишүүнчлэл', salbar: 'Салбарын сүлжээ', gishuun: 'Гишүүнчлэл', surguuli: 'Сургууль, ЕБС', dotuur: 'Дотуур байр',
     arga: 'Арга хэмжээ', irts: 'Ирц бүртгэл', zarlal: 'Зар мэдээлэл', soshial: 'Сошиал хяналт', erembe: 'Эрэмбэ', tailan: 'Тайлан', tokhirgoo: 'Тохиргоо',
   };
   const ALIAS = { urisan: 'gishuun', erh: 'gishuun/erh', aimag: 'salbar' };
@@ -86,6 +86,7 @@
     closeSide();
     const api = A();
     if (page === 'samb') { needAnn(); needAtt(); needLeaders(); renderHome(); }
+    if (page === 'hunam' && window.dash) requestAnimationFrame(() => { window.dash.refresh(); window.dispatchEvent(new Event('resize')); });
     if (page === 'salbar' && api) api.mountAimag();
     if (page === 'gishuun') subnav(arg === 'erh' ? 'erh' : 'urisan');
     if (page === 'arga') { needAnn(); needAtt(); renderEvents(); }
@@ -182,7 +183,7 @@
   /* ---------- Хайлт (Ctrl K) ---------- */
   const pal = $('adm-palette'), palQ = $('adm-pal-q'), palL = $('adm-pal-list');
   let palItems = [], palIdx = 0;
-  const NAVICON = { samb: 'grid', salbar: 'network', gishuun: 'users', surguuli: 'school', dotuur: 'building', arga: 'calendar', irts: 'clipboard', zarlal: 'megaphone', soshial: 'bars', erembe: 'trophy', tailan: 'download', tokhirgoo: 'settings' };
+  const NAVICON = { samb: 'grid', hunam: 'map', salbar: 'network', gishuun: 'users', surguuli: 'school', dotuur: 'building', arga: 'calendar', irts: 'clipboard', zarlal: 'megaphone', soshial: 'bars', erembe: 'trophy', tailan: 'download', tokhirgoo: 'settings' };
   function palBuild() {
     const q = palQ.value.trim().toLowerCase();
     const out = [];
@@ -248,7 +249,7 @@
     const t = today(), wk = Date.now() - 7 * 86400000;
     const plan = evs.filter((e) => e.status !== 'done');
     const L = D.leaders;
-    $('home-sub').textContent = `21 аймаг · 9 дүүрэг · ${rows ? `${int(rows.length)} бүртгүүлэгч` : 'ачаалж байна'} · ${p2(new Date().getHours())}:${p2(new Date().getMinutes())} цагийн байдлаар`;
+    $('home-sub').textContent = rows ? `${int(rows.length)} бүртгүүлэгч, ${p2(new Date().getHours())}:${p2(new Date().getMinutes())} цагийн байдлаар` : 'Өгөгдөл ачаалж байна…';
     UI.kpis($('home-kpis'), [
       { icon: 'users', label: 'Нийт бүртгүүлэгч', value: rows ? rows.length : '…', sub: rows ? `сүүлийн 7 хоногт +${int(rows.filter((r) => Date.parse(r.t) >= wk).length)}` : '', brand: true },
       { icon: 'calendar', label: 'Арга хэмжээ', value: D.ann ? evs.length : '…', sub: D.ann ? `${int(plan.length)} төлөвлөсөн · ${int(evs.length - plan.length)} зохион байгуулсан` : '' },
@@ -362,7 +363,7 @@
     const all = events(), done = all.filter((e) => e.status === 'done'), plan = all.filter((e) => e.status !== 'done');
     const att = D.att || [], evAtt = att.filter((r) => r.event && r.event !== 'general');
     const next = plan.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
-    $('arga-sub').textContent = `${int(all.length)} арга хэмжээ · ${int(plan.length)} төлөвлөсөн · огноотой зарлалаас`;
+    $('arga-sub').textContent = `${int(all.length)} арга хэмжээ, үүнээс ${int(plan.length)} нь төлөвлөгдсөн`;
     UI.kpis($('ev-kpis'), [
       { icon: 'calendar', label: 'Нийт арга хэмжээ', value: all.length, sub: `${int(done.length)} зохион байгуулсан`, brand: true },
       { icon: 'clipboard', label: 'Төлөвлөсөн', value: plan.length, sub: next ? `ойрын: ${next.date.slice(5).replace('-', '.')} · ${next.title}` : 'ойрын арга хэмжээ алга' },
@@ -524,7 +525,7 @@
 
   /* ---------- Удахгүй нэмэгдэх хуудсууд ---------- */
   const SOON = {
-    school: { ic: 'school', t: 'Сургууль, ЕБС-ийн хэсэг бэлтгэгдэж байна', d: 'Их, дээд сургууль, ЕБС тус бүрийн оюутан, сурагч, гишүүдийн хамрах хүрээг энд харуулна. Одоогоор их, дээд сургуулийн оюутны тоо үндсэн дашбоардад байгаа.', link: ['Үндсэн дашбоардын оюутны хэсэг', '/?as=admin#ub-unistud'] },
+    school: { ic: 'school', t: 'Сургууль, ЕБС-ийн хэсэг бэлтгэгдэж байна', d: 'Их, дээд сургууль, ЕБС тус бүрийн оюутан, сурагч, гишүүдийн хамрах хүрээг энд харуулна. Одоогоор их, дээд сургуулийн оюутны тоо «Хүн ам, гишүүнчлэл» хуудсанд (газрын зургийн «Их, дээд сургууль» давхарга) байгаа.', link: ['«Хүн ам, гишүүнчлэл» дахь оюутны хэсэг', '#hunam'] },
     dorm: { ic: 'building', t: 'Дотуур байрны хэсэг бэлтгэгдэж байна', d: 'Дотуур байр тус бүрийн багтаамж, оршин суугч, гишүүдийн хамрах хүрээг энд харуулна. Өгөгдлөө илгээвэл нэмнэ.' },
   };
   document.querySelectorAll('[data-soon]').forEach((box) => {

@@ -1,0 +1,6 @@
+# Дотоод хэрэглээний сайт — хайлтын системд индексжүүлэхгүй
+User-agent: *
+Disallow: /
+Allow: /invite
+Allow: /og-image.png
+Allow: /logo.png

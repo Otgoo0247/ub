@@ -174,7 +174,7 @@
 @media (max-width:900px){.ub-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ub-kpi{padding:14px 16px}
 .ub-kpi-l{font-weight:600}
-.ub-kpi-v{font-family:var(--font-anthropic-sans);font-weight:800;letter-spacing:-.03em;font-size:clamp(1.5rem,2.5vw,2rem)}
+.ub-kpi-v{font-family:var(--font-anthropic-sans);font-weight:800;letter-spacing:-.03em;font-size:clamp(1.5rem,2.5vw,2rem);font-variant-numeric:proportional-nums}
 .ub-kpi-s{grid-column:1/-1;margin-top:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
 .ub-kpi-s b{color:var(--ub-accent);font-weight:700;font-variant-numeric:tabular-nums}
 .ub-kpi.is-brand{background:var(--ub-accent);color:#fff}

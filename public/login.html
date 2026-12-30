@@ -20,9 +20,9 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="SDS лого — Хүн ам, гишүүнчлэлийн дашбоард">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/tokens.css?v=20261120-5">
+  <link rel="stylesheet" href="css/tokens.css?v=20261229-5">
   <link rel="stylesheet" href="css/login.css?v=20261120-5">
-  <script src="js/login.js?v=20261120-5" defer></script>
+  <script src="js/login.js?v=20261229-3" defer></script>
 </head>
 <body data-login="member">
   <main class="lg">
@@ -47,9 +47,11 @@
       <form class="lg-pane" id="lg-cform" role="tabpanel" aria-labelledby="tab-code" novalidate hidden>
         <label class="lg-field"><span>Урилгын код</span>
           <input type="text" name="code" id="lg-code" class="lg-code" placeholder="XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" required></label>
+        <label class="lg-field"><span>Бүртгүүлсэн утасны дугаар</span>
+          <input type="tel" name="phone" id="lg-cphone" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="8 оронтой дугаар" required></label>
         <p class="lg-msg" id="lg-cmsg" role="alert"></p>
         <button type="submit" class="lg-btn" id="lg-cbtn">Нэвтрэх <span aria-hidden="true">→</span></button>
-        <p class="lg-note">Бүртгүүлэх үед танд олгогдсон өөрийн урилгын кодыг (жишээ нь 7KQ2M-X9D4P) оруулна уу. Энэ нь «Миний мэдээлэл» хуудсанд тань харагддаг.</p>
+        <p class="lg-note">Бүртгүүлэх үед танд олгогдсон өөрийн урилгын код (жишээ нь 7KQ2M-X9D4P) болон бүртгүүлсэн утасны дугаараа оруулна уу. Урилгын холбоосоо бусдад өгсөн ч утасны дугааргүйгээр таны хуудсыг хэн ч нээж чадахгүй.</p>
       </form>
     </div>
   </main>
