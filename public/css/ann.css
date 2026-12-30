@@ -53,3 +53,35 @@
 .ann-item.is-editing{outline:2px solid var(--series-1);outline-offset:-2px}
 @media (max-width:620px){.ann-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ann-form .ann-f.is-place{grid-column:1/-1}.ann-adminlist .ann-item{grid-template-columns:44px minmax(0,1fr)}.ann-adminlist .ann-ops{grid-column:1/-1;flex-direction:row;justify-content:flex-end}.ann-date{width:44px;height:44px}}
 @media (max-width:480px){.ann{padding:12px}.ann-item{grid-template-columns:44px minmax(0,1fr);gap:10px;padding:10px}.ann-date{width:44px;height:44px}.ann-date b{font-size:17px}}
+
+/* ---------- Нүүрний «Зар мэдээлэл» (дашбоардын хамгийн дээд, /me-ийн эхэнд) ---------- */
+.ann-feed [hidden]{display:none !important}
+.ub-news{margin:4px 0 18px}
+.me-news{display:block}
+.ann-feed{border-radius:20px;background:var(--color-panel);border:1px solid color-mix(in oklab,var(--series-1) 22%,var(--color-border-line));box-shadow:0 1px 2px rgba(11,12,16,.04),0 14px 34px -18px color-mix(in oklab,var(--series-1) 45%,transparent);overflow:hidden}
+.ann-feed-head{display:flex;align-items:center;gap:12px;padding:14px 18px;background:linear-gradient(100deg,var(--series-1),color-mix(in oklab,var(--series-1) 78%,#000));color:#fff}
+.ann-feed-ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16)}
+.ann-feed-ic svg{width:21px;height:21px}
+.ann-feed-tx{flex:1;min-width:0}
+.ann-feed-h{margin:0;font-size:16px;font-weight:850;line-height:1.2}
+.ann-feed-sub{margin:2px 0 0;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.85)}
+.ann-fold{flex:none;appearance:none;font:inherit;font-size:13px;font-weight:750;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;cursor:pointer}
+.ann-fold:hover{background:rgba(255,255,255,.24)}
+.ann-fold:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ann-feed-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.ann-feat{position:relative;padding:4px 0 4px 16px;border-left:4px solid var(--series-1)}
+.ann-feat.is-past{border-left-color:var(--color-border-line)}
+.ann-feat-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:6px}
+.ann-feat-lab{font-size:11.5px;font-weight:850;letter-spacing:.03em;color:#fff;background:var(--series-1);border-radius:999px;padding:3px 10px}
+.ann-feat.is-past .ann-feat-lab{color:var(--color-fg-muted);background:color-mix(in oklab,var(--color-fg) 9%,transparent)}
+.ann-feat-t{font-size:12px;color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.ann-feat-h{margin:0;font-size:clamp(18px,2.6vw,22px);font-weight:850;line-height:1.25;letter-spacing:-.01em;overflow-wrap:break-word}
+.ann-feat-meta{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--series-1)}
+.ann-feat.is-past .ann-feat-meta{color:var(--color-fg-muted)}
+.ann-feat-body{margin:8px 0 0;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:break-word;max-width:75ch}
+.ann-feat-body.is-clamped{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.ann-feed-list{padding-top:12px;border-top:1px solid var(--color-border-line)}
+.ann-feed.is-folded .ann-feed-head{border-radius:0}
+@media (min-width:900px){
+  .ann-feed-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}

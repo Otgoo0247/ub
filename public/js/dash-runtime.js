@@ -86,8 +86,10 @@
         })
         .catch((err) => {
           // Гишүүнд зориуд хаалттай (403) өгөгдөл — алдаа биш, тухайн хэсэг л харагдахгүй
-          if (!/HTTP 403$/.test(String((err && err.message) || ''))) console.error(err);
-          state[id] = { status: 'error', data: [], message: String((err && err.message) || err) };
+          const denied = /HTTP 403$/.test(String((err && err.message) || ''));
+          if (!denied) console.error(err);
+          // «denied» — алдааны мөр харуулахгүй (гишүүнд хаалттай хэсэг зүгээр л нуугдана)
+          state[id] = { status: denied ? 'denied' : 'error', data: [], message: String((err && err.message) || err) };
           schedule();
         });
     });

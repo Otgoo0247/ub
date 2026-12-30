@@ -115,10 +115,10 @@
       box.append(ic, tx, a);
       dl.after(box); anchor = box;
     }
-    // Үйл ажиллагааны зарлал — мэдээллийн доор (ann.js); зарлалгүй бол хэсэг харагдахгүй
+    // Зар мэдээлэл — хуудасны хамгийн дээр (ann.js); зарлалгүй бол харагдахгүй
     if (window.UBAnn) {
-      const slot = el('div'); anchor.after(slot);
-      window.UBAnn.load().then((data) => { if (data) { slot.replaceWith(window.UBAnn.section(data, { cls: 'in-card', empty: null })); remind(data, p.kind === 'member'); } });
+      window.UBAnn.mountFeed($('me-news'));
+      window.UBAnn.load().then((data) => { if (data) remind(data, p.kind === 'member'); });
     }
     $('me-profile').hidden = false;
 

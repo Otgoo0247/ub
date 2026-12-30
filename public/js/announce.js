@@ -1,6 +1,6 @@
 /*
  * announce.js — админ хуудасны (/admin) «Үйл ажиллагааны зарлал» хэсэг: оруулах, засах, устгах.
- * window.UBAnnAdmin.mount(container). Оруулсан зарлал «Гишүүний мэдээлэл» цонх болон гишүүний /me хуудсанд харагдана (ann.js).
+ * window.UBAnnAdmin.mount(container). Оруулсан зарлал гишүүдийн дашбоардын хамгийн дээд «Зар мэдээлэл» хэсэг, /me хуудасны эхэнд болон «Гишүүний мэдээлэл» цонхонд харагдана (ann.js).
  */
 (function () {
   'use strict';
@@ -32,7 +32,7 @@
     const submit = el('button', 'ub-mdlg-btn is-brand', 'Нийтлэх'); submit.type = 'submit';
     bar.append(msg, reset, submit);
     const fh = el('div', 'ann-formhead');
-    fh.append(el('h2', 'adm-h2', 'Шинэ зарлал'), el('p', 'adm-note', 'Гишүүний мэдээллийн цонх болон гишүүний хуудсанд «Анкет бөглөлт»-ийн доор харагдана.'));
+    fh.append(el('h2', 'adm-h2', 'Шинэ зарлал'), el('p', 'adm-note', 'Нийтэлмэгц гишүүдийн дашбоардын хамгийн дээд хэсэгт, урилгаар бүртгүүлэгчдийн /me хуудасны эхэнд харагдана. Хамгийн сүүлд нийтэлсэн нь томоор, хамгийн эхэнд гарна.'));
     form.append(fh, field('Гарчиг *', title, 'is-wide'), field('Огноо (ирц бүртгэх өдөр)', date), field('Цаг', time), field('Байршил', place, 'is-place'), bodyField, bar);
     reset.addEventListener('click', () => clearForm());
     form.addEventListener('submit', (e) => { e.preventDefault(); save(); });
