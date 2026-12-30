@@ -978,3 +978,34 @@ html[data-arole="region"] #sec-revoke,html[data-arole="region"] #adm-fb-save,htm
 .pt-dt-h{margin:8px 0 0;font-size:14.5px}
 @media (max-width:900px){ .pt-rgrid{grid-template-columns:1fr} .pt-levels{grid-template-columns:repeat(2,minmax(0,1fr))} .pt-bar{padding:16px} .pt-bulk{margin:12px 16px 0} }
 .adm-t.pt-claims .pt-x{padding:0 9px}
+
+/* =====================================================================
+   Хажуугийн цэс — зөөлөн, улаантай зохицсон өнгө (бараан саарлын оронд)
+   ===================================================================== */
+body.adm-body{
+  --s-bg1:#FFF8F7;--s-bg2:#FCEBEA;--s-line:#F3D8D6;
+  --s-ink:#3F2A2B;--s-muted:#9B7475;--s-ic:#B58587;
+  --s-hover:rgba(227,38,44,.06);--s-active:#FFFFFF;--s-badge:#F6DCDB;--s-badge-ink:#9B3A3D;
+}
+@media (prefers-color-scheme:dark){
+  body.adm-body{--s-bg1:#2A1C1E;--s-bg2:#211617;--s-line:#3A2729;--s-ink:#F3E6E6;--s-muted:#B7999A;--s-ic:#C99C9E;--s-hover:rgba(255,255,255,.05);--s-active:rgba(227,38,44,.16);--s-badge:rgba(255,255,255,.1);--s-badge-ink:#F3E6E6}
+}
+.adm-app{background:linear-gradient(90deg,var(--s-bg2) 288px,transparent 288px)}
+.adm-side{background:linear-gradient(180deg,var(--s-bg1) 0%,var(--s-bg2) 100%);color:var(--s-ink);border-right:1px solid var(--s-line);scrollbar-color:color-mix(in oklab,var(--s-muted) 40%,transparent) transparent}
+.adm-brand{color:var(--s-ink)}
+.adm-brand-tx span{color:var(--s-muted)}
+.adm-brand-logo{box-shadow:0 0 0 3px #fff,0 6px 16px -6px rgba(227,38,44,.45)}
+.adm-nav-h{color:var(--s-muted)}
+.adm-nav-a{color:var(--s-ink)}
+.adm-nav-a .adm-ic{color:var(--s-ic)}
+.adm-nav-a:hover{background:var(--s-hover);color:var(--s-ink)}
+.adm-nav-a:hover .adm-ic{color:var(--a-acc)}
+.adm-nav-a.is-active{background:var(--s-active);color:var(--a-acc);font-weight:700;box-shadow:0 1px 2px rgba(122,30,34,.06),0 8px 20px -12px rgba(227,38,44,.45)}
+.adm-nav-a.is-active .adm-ic{color:var(--a-acc)}
+.adm-nav-a:focus-visible{outline:2px solid var(--a-acc);outline-offset:2px}
+.adm-nbadge{background:var(--s-badge);color:var(--s-badge-ink)}
+.adm-nav-a.is-active .adm-nbadge{background:var(--a-acc);color:#fff}
+.adm-nbadge.is-alert:not([hidden]){background:var(--a-acc);color:#fff}
+.adm-side-foot{border-top-color:var(--s-line)}
+.adm-side-deco path[stroke="#fff"]{stroke:var(--a-acc)}
+@media (max-width:1024px){ .adm-app{background:none} .adm-side.is-open{box-shadow:20px 0 50px rgba(122,30,34,.18)} }
