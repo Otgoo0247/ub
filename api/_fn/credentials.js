@@ -6,11 +6,11 @@
  *   POST {action:'generate', codes:[…]}  → зөвхөн заасан хүмүүст (эрхгүй бол)
  *   POST {action:'reset', code}          → нууц үгийг шинэчилнэ (нэвтрэх нэр хэвээр)
  */
-const { send, readJson } = require('./_lib/session');
-const G = require('./_lib/guard');
-const { loadMembers, normalizeInvite, fmtInvite } = require('./_lib/members');
-const { storeConfigured, pipeline, open, KEYS } = require('./_lib/store');
-const { allCreds, ensureMany, resetPassword } = require('./_lib/creds');
+const { send, readJson } = require('../_lib/session');
+const G = require('../_lib/guard');
+const { loadMembers, normalizeInvite, fmtInvite } = require('../_lib/members');
+const { storeConfigured, pipeline, open, KEYS } = require('../_lib/store');
+const { allCreds, ensureMany, resetPassword } = require('../_lib/creds');
 
 const given = (full) => String(full || '').trim().split(/\s+/).pop();
 

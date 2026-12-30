@@ -5,9 +5,9 @@
  * Нэвтрэлтийг middleware.js ба api/_lib/session.js хариуцна; энд дахин шалгана (давхар хамгаалалт).
  * MEMBERS_KEY — private/members.enc-ийг тайлах 64 тэмдэгт hex түлхүүр (tools/members.key).
  */
-const { send } = require('./_lib/session');
-const G = require('./_lib/guard');
-const { loadMembers } = require('./_lib/members');
+const { send } = require('../_lib/session');
+const G = require('../_lib/guard');
+const { loadMembers } = require('../_lib/members');
 
 const CODE_RE = /^[A-Z]{2,4}_\d{1,3}$/;
 

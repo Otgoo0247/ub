@@ -8,7 +8,8 @@
 const { send, readJson } = require('./_lib/session');
 const { loadMembers, normalizeInvite, INVITE_RE, fmtInvite, phoneOf } = require('./_lib/members');
 const { storeConfigured, pipeline, seal, phoneKey, KEYS, randomCode } = require('./_lib/store');
-const { findByCode } = require('./_lib/people');
+const { findByCode, fullName, districtOf } = require('./_lib/people');
+const { shortName } = require('./_lib/members');
 const { setMember } = require('./_lib/membersession');
 const { cleanFbProfile } = require('./_lib/settings');
 const G = require('./_lib/guard');
@@ -41,8 +42,22 @@ function addressOf(a) {
 }
 const ipOf = G.ipOf;
 
+/* GET /api/register?c=7KQ2M-X9D4P — урилгын холбоосын НИЙТЭД нээлттэй шалгалт (хуучин /api/invite; Vercel-ийн 12 функцийн хязгаараас болж энд нэгтгэсэн).
+   Зөвхөн урьж буй хүний товч нэр (Х. Нэр) ба дүүрэг/аймгийг буцаана; бусад мэдээлэл БУЦААХГҮЙ. */
+async function inviteInfo(req, res) {
+  const c = normalizeInvite(new URL(req.url, 'http://x').searchParams.get('c'));
+  if (!INVITE_RE.test(c)) return send(res, 400, { error: 'format' });
+  // Код таах оролдлогыг хязгаарлана: нэг IP-ээс цагт 300 шалгалт (мобайл операторын хуваалцсан IP-г бодолцов)
+  if (await G.limit(`inv:${G.ipOf(req)}`, 300, 3600)) return send(res, 429, { error: 'rate_limited' });
+  let p;
+  try { p = await findByCode(c); } catch (e) { return send(res, e.code === 'not_configured' ? 503 : 500, { error: e.code || 'data_unreadable' }); }
+  if (!p) { await new Promise((r) => setTimeout(r, 400)); return send(res, 404, { error: 'not_found' }); }
+  return send(res, 200, { code: fmtInvite(c), inviter: shortName(fullName(p)), district: districtOf(p), registration: storeConfigured() });
+}
+
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(res, 405, { error: 'method' }); }
+  if (req.method === 'GET') return inviteInfo(req, res);
+  if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'method' }); }
   if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
   if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
   if (!storeConfigured()) return send(res, 503, { error: 'storage_not_configured' });

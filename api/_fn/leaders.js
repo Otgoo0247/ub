@@ -6,9 +6,9 @@
  * РД хөтчөөс гарахгүй (зөвхөн давхардал шалгахад). Хадгалалт: Upstash Redis `ublead:v1` — gzip → MEMBERS_KEY-ээр шифрлэнэ.
  */
 const zlib = require('zlib');
-const { send, readJson } = require('./_lib/session');
-const G = require('./_lib/guard');
-const { storeConfigured, pipeline, seal, open } = require('./_lib/store');
+const { send, readJson } = require('../_lib/session');
+const G = require('../_lib/guard');
+const { storeConfigured, pipeline, seal, open } = require('../_lib/store');
 
 const KEY = 'ublead:v1';
 const MAX_ROWS = 5000;

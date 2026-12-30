@@ -38,6 +38,7 @@
   document.addEventListener('adm:att', (e) => { D.att = e.detail; changed(); });
   document.addEventListener('adm:ann', (e) => { D.ann = e.detail; changed(); });
   document.addEventListener('adm:tasks', (e) => { D.tasks = e.detail; changed(); });
+  document.addEventListener('adm:surveys', (e) => { D.surveys = e.detail; badges(); });
   if (A() && A().rows()) D.rows = A().rows();
   let annP = null, attP = null, leadP = null, cfgP = null;
   const needAnn = () => annP || (annP = (window.UBAnn ? window.UBAnn.load(true) : Promise.resolve(null)).then((d) => { if (d) { D.ann = d; changed(); } return d; }));
@@ -62,7 +63,7 @@
   /* ---------- Хуудаснууд, шилжилт ---------- */
   const PAGES = {
     samb: 'Хяналтын самбар', hunam: 'Хүн ам, гишүүнчлэл', salbar: 'Салбарын сүлжээ', gishuun: 'Гишүүнчлэл', surguuli: 'Сургууль, ЕБС', dotuur: 'Дотуур байр',
-    arga: 'Арга хэмжээ', irts: 'Ирц бүртгэл', zarlal: 'Зар мэдээлэл', khuanli: 'Хуанли', soshial: 'Сошиал хяналт', erembe: 'Эрэмбэ', tailan: 'Тайлан', tokhirgoo: 'Тохиргоо',
+    arga: 'Арга хэмжээ', irts: 'Ирц бүртгэл', zarlal: 'Зар мэдээлэл', khuanli: 'Хуанли', sudalgaa: 'Судалгаа', soshial: 'Сошиал хяналт', erembe: 'Эрэмбэ', tailan: 'Тайлан', tokhirgoo: 'Тохиргоо',
   };
   const ALIAS = { urisan: 'gishuun', erh: 'gishuun/erh', aimag: 'salbar' };
   let cur = '';
@@ -94,6 +95,7 @@
     if (page === 'irts' && api) { Promise.resolve(needAtt()).then(() => api.setAttEvent(arg || '')); }
     if (page === 'zarlal' && api) { const p = api.mountAnn(); if (arg && p) p.then(() => (arg === 'new' ? window.UBAnnAdmin.focusNew() : arg.startsWith('new:') ? window.UBAnnAdmin.focusNew(arg.slice(4)) : window.UBAnnAdmin.edit(arg))); }
     if (page === 'khuanli' && window.UBCal) window.UBCal.show(arg);
+    if (page === 'sudalgaa' && window.UBSurvey) window.UBSurvey.show(arg);
     if (page === 'soshial') { needCfg(); renderSoc(); }
     if (page === 'erembe') renderRank();
     if (page === 'tailan') { needAnn(); needAtt(); renderReports(); }
@@ -193,7 +195,7 @@
   /* ---------- Хайлт (Ctrl K) ---------- */
   const pal = $('adm-palette'), palQ = $('adm-pal-q'), palL = $('adm-pal-list');
   let palItems = [], palIdx = 0;
-  const NAVICON = { samb: 'grid', hunam: 'map', salbar: 'network', gishuun: 'users', surguuli: 'school', dotuur: 'building', arga: 'calendar', irts: 'clipboard', zarlal: 'megaphone', khuanli: 'calcheck', soshial: 'bars', erembe: 'trophy', tailan: 'download', tokhirgoo: 'settings' };
+  const NAVICON = { samb: 'grid', hunam: 'map', salbar: 'network', gishuun: 'users', surguuli: 'school', dotuur: 'building', arga: 'calendar', irts: 'clipboard', zarlal: 'megaphone', khuanli: 'calcheck', sudalgaa: 'survey', soshial: 'bars', erembe: 'trophy', tailan: 'download', tokhirgoo: 'settings' };
   function palBuild() {
     const q = palQ.value.trim().toLowerCase();
     const out = [];
@@ -524,6 +526,7 @@
       { ic: 'trophy', tone: 'amber', t: 'Урилгын эрэмбэ', d: 'Урьсан хүн бүрийн шууд ба бүх үеийн урилгын тоо.', n: rows ? `${int(new Set(rows.map((r) => r.invCode)).size)} мөр` : '…', run: exportRank },
       { ic: 'facebook', tone: 'blue', t: 'Facebook профайл', d: 'Профайлаа үлдээсэн бүртгүүлэгчид.', n: rows ? `${int(rows.filter((r) => r.fb).length)} мөр` : '…', run: exportSoc },
       { ic: 'key', tone: 'rose', t: 'Нэвтрэх эрх', d: 'Намын гишүүдийн нэвтрэх нэр, нууц үг. Хадгалахдаа болгоомжтой.', n: api.credItems() ? `${int(api.credItems().filter((x) => x.username).length)} мөр` : 'татахад ачаална', run: () => Promise.resolve(api.loadCred()).then(() => api.exportCred(true)) },
+      { ic: 'survey', tone: 'green', t: 'Судалгааны хариулт', d: 'Судалгаа бүрийн хариултыг «Судалгаа» → үр дүн хуудаснаас Excel-ээр татна.', n: D.surveys ? `${int(D.surveys.length)} судалгаа` : 'судалгаа тус бүрээр', link: '#sudalgaa' },
       { ic: 'network', tone: 'violet', t: '21 аймгийн ахлагчид', d: 'Бүс, аймаг, сумаар шүүж «Салбарын сүлжээ» хуудаснаас татна.', n: 'шүүлттэй', link: '#salbar' },
     ];
     $('rep-grid').replaceChildren(...R.map((x) => {
@@ -555,7 +558,7 @@
     revoke_all: ['Бүх төхөөрөмжөөс гаргасан', 'violet'], logout_idle: ['Идэвхгүй тул гарсан', 'gray'], cred_view: ['Нууц үгийн жагсаалт нээсэн', 'amber'],
     cred_generate: ['Нэвтрэх эрх үүсгэсэн', 'blue'], cred_reset: ['Нууц үг шинэчилсэн', 'amber'], ann_create: ['Зарлал нийтэлсэн', 'blue'], ann_update: ['Зарлал зассан', 'blue'],
     ann_delete: ['Зарлал устгасан', 'rose'], attendance_delete: ['Ирц устгасан', 'rose'], leaders_replace: ['Ахлагчдын Excel шинэчилсэн', 'blue'], leaders_clear: ['Ахлагчдын бүртгэл устгасан', 'rose'],
-    settings_fb: ['FB группын холбоос', 'blue'], task_create: ['Ажил нэмсэн', 'blue'], task_update: ['Ажил зассан', 'blue'], task_done: ['Ажил дууссан', 'green'], task_delete: ['Ажил устгасан', 'rose'],
+    settings_fb: ['FB группын холбоос', 'blue'], task_create: ['Ажил нэмсэн', 'blue'], task_update: ['Ажил зассан', 'blue'], task_done: ['Ажил дууссан', 'green'], task_delete: ['Ажил устгасан', 'rose'], survey_create: ['Судалгаа үүсгэсэн', 'blue'], survey_update: ['Судалгаа зассан', 'blue'], survey_open: ['Судалгаа нийтэлсэн', 'green'], survey_closed: ['Судалгаа хаасан', 'gray'], survey_draft: ['Судалгаа ноорог болгосон', 'gray'], survey_delete: ['Судалгаа устгасан', 'rose'],
   };
   const fmt = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : `${ymd(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
   const device = (ua) => { const u = String(ua || ''); const os = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'macOS' : /Linux/.test(u) ? 'Linux' : '';
@@ -619,6 +622,7 @@
     set('gishuun', D.rows ? D.rows.length : 0);
     set('arga', D.ann ? events().filter((e) => e.status !== 'done').length : 0);
     set('irts', D.att ? D.att.filter((r) => r.date === today()).length : 0);
+    set('sudalgaa', D.surveys ? D.surveys.filter((x) => x.status === 'open').length : 0);
     set('khuanli', D.tasks ? D.tasks.filter((x) => x.status !== 'done' && x.date <= today()).length : 0);
   }
 
@@ -627,4 +631,5 @@
   route();
   needAnn(); // мэдэгдэл, цэсний тоонд
   if (window.UBCal) window.UBCal.load(); // хуанлийн сануулга (хонх, цэсний тоо)
+  if (window.UBSurvey) window.UBSurvey.load();
 })();

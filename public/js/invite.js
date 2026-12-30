@@ -1,6 +1,6 @@
 /*
  * invite.js — /invite?c=КОД нийтийн хуудас.
- * 1) Кодыг /api/invite-ээр шалгаж урьсан гишүүний товч нэрийг харуулна.
+ * 1) Кодыг /api/register (GET)-ээр шалгаж урьсан гишүүний товч нэрийг харуулна.
  * 2) Бүртгэлийн маягт: овог, нэр, төрсөн огноо, хүйс, утас, хаяг (Улаанбаатар → дүүрэг, хороо | аймаг → сум) → POST /api/register.
  */
 (function () {
@@ -16,7 +16,7 @@
   if (!raw) { fail('Холбоос дутуу байна: урилгын код олдсонгүй. Урьсан хүнээсээ холбоосыг дахин авна уу.'); return; }
 
   Promise.all([
-    fetch(`/api/invite?c=${encodeURIComponent(raw)}`, { credentials: 'omit' }).then(async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) })),
+    fetch(`/api/register?c=${encodeURIComponent(raw)}`, { credentials: 'omit' }).then(async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) })),
     fetch('/js/invite-address.json', { credentials: 'omit' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]).then(([{ status, d }, addr]) => {
     if (status !== 200) { fail(status === 404 || status === 400 ? 'Энэ урилгын код хүчингүй байна. Урьсан хүнээсээ холбоосыг дахин шалгуулна уу.' : 'Урилгыг одоогоор шалгаж чадсангүй. Түр хүлээгээд дахин оролдоно уу.'); return; }

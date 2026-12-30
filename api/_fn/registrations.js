@@ -3,10 +3,10 @@
  * ?counts=1 — зөвхөн урилгын код тутмын тоо.
  * ?invite=7KQ2M-X9D4P — тухайн гишүүний урилгаар бүртгүүлсэн хүмүүс (гишүүний цонхонд).
  */
-const { send } = require('./_lib/session');
-const G = require('./_lib/guard');
-const { loadMembers, normalizeInvite } = require('./_lib/members');
-const { storeConfigured, pipeline, open, KEYS } = require('./_lib/store');
+const { send } = require('../_lib/session');
+const G = require('../_lib/guard');
+const { loadMembers, normalizeInvite } = require('../_lib/members');
+const { storeConfigured, pipeline, open, KEYS } = require('../_lib/store');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return send(res, 405, { error: 'method' }); }

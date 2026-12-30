@@ -5,6 +5,58 @@
   "installCommand": null,
   "outputDirectory": "public",
   "cleanUrls": true,
+  "functions": {
+    "api/register.js": {
+      "includeFiles": "private/members.enc",
+      "maxDuration": 10
+    },
+    "api/me.js": {
+      "includeFiles": "private/members.enc",
+      "maxDuration": 10
+    },
+    "api/auth.js": {
+      "includeFiles": "private/members.enc",
+      "maxDuration": 10
+    },
+    "api/attendance.js": {
+      "includeFiles": "private/members.enc",
+      "maxDuration": 10
+    },
+    "api/survey.js": {
+      "includeFiles": "private/members.enc",
+      "maxDuration": 10
+    },
+    "api/admin.js": {
+      "includeFiles": "private/members.enc",
+      "maxDuration": 10
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/registrations",
+      "destination": "/api/admin?fn=registrations"
+    },
+    {
+      "source": "/api/members",
+      "destination": "/api/admin?fn=members"
+    },
+    {
+      "source": "/api/credentials",
+      "destination": "/api/admin?fn=credentials"
+    },
+    {
+      "source": "/api/leaders",
+      "destination": "/api/admin?fn=leaders"
+    },
+    {
+      "source": "/api/settings",
+      "destination": "/api/admin?fn=settings"
+    },
+    {
+      "source": "/api/tasks",
+      "destination": "/api/admin?fn=tasks"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -151,27 +203,5 @@
         }
       ]
     }
-  ],
-  "functions": {
-    "api/members.js": {
-      "includeFiles": "private/members.enc",
-      "maxDuration": 10
-    },
-    "api/invite.js": {
-      "includeFiles": "private/members.enc",
-      "maxDuration": 10
-    },
-    "api/register.js": {
-      "includeFiles": "private/members.enc",
-      "maxDuration": 10
-    },
-    "api/registrations.js": {
-      "includeFiles": "private/members.enc",
-      "maxDuration": 10
-    },
-    "api/me.js": {
-      "includeFiles": "private/members.enc",
-      "maxDuration": 10
-    }
-  }
+  ]
 }

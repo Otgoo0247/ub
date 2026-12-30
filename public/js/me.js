@@ -156,3 +156,22 @@
     });
   }
 })();
+
+/* Нээлттэй «гишүүдийн» судалгаа — нэвтэрсэн гишүүн, бүртгүүлэгчид жагсаалтаар харагдана */
+(function () {
+  'use strict';
+  const box = document.getElementById('me-surveys'), list = document.getElementById('me-svlist');
+  if (!box || !list) return;
+  fetch('/api/survey?list=1', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d || !d.items || !d.items.length) return;
+    list.replaceChildren(...d.items.map((s) => {
+      const li = document.createElement('li');
+      const a = document.createElement(s.done ? 'span' : 'a'); a.className = `me-sv${s.done ? ' is-done' : ''}`;
+      if (!s.done) a.href = `/survey?id=${encodeURIComponent(s.id)}`;
+      const t = document.createElement('b'); t.textContent = s.title;
+      const m = document.createElement('small'); m.textContent = s.done ? 'Бөглөсөн · баярлалаа' : `${s.n} асуулт · бөглөх`;
+      a.append(t, m); li.append(a); return li;
+    }));
+    box.hidden = false;
+  }).catch(() => {});
+})();

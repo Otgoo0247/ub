@@ -8,9 +8,9 @@
  * Хадгалалт: Upstash Redis hash ubtask:v1, ажил бүр MEMBERS_KEY-ээр шифрлэгдэнэ. Өөрчлөлт бүр аюулгүй байдлын бүртгэлд орно.
  */
 const crypto = require('crypto');
-const { send, readJson } = require('./_lib/session');
-const G = require('./_lib/guard');
-const { storeConfigured, pipeline, seal, open } = require('./_lib/store');
+const { send, readJson } = require('../_lib/session');
+const G = require('../_lib/guard');
+const { storeConfigured, pipeline, seal, open } = require('../_lib/store');
 
 const KEY = 'ubtask:v1';
 const MAX_ITEMS = 3000;

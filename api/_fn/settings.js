@@ -4,10 +4,10 @@
  *   POST {action:'set', fbUrl, fbText}         — хадгална (fbUrl хоосон бол устгана)
  * Гишүүдэд /api/me-ээр (урилгаар бүртгүүлэгчдийн /me хуудсанд) хүрнэ.
  */
-const { send, readJson, sessionInfo } = require('./_lib/session');
-const G = require('./_lib/guard');
-const { storeConfigured, pipeline } = require('./_lib/store');
-const { CFG_KEY, readGroup, cleanFbUrl } = require('./_lib/settings');
+const { send, readJson, sessionInfo } = require('../_lib/session');
+const G = require('../_lib/guard');
+const { storeConfigured, pipeline } = require('../_lib/store');
+const { CFG_KEY, readGroup, cleanFbUrl } = require('../_lib/settings');
 
 module.exports = async function handler(req, res) {
   if (!(await G.adminUser(req))) return send(res, 401, { error: 'login_required' });

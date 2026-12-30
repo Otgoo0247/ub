@@ -16,7 +16,8 @@ export const config = { matcher: '/:path*', runtime: 'nodejs' };
 const COOKIE = 'ub_session';
 const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/admin-login\.html$/, /^\/api\/auth\/?$/, /^\/css\/(tokens|login)\.css$/, /^\/fonts\//, /^\/favicon\.svg$/, /^\/logo\.png$/, /^\/favicon\.ico$/, /^\/icons\//, /^\/manifest\.webmanifest$/, /^\/og-image\.png$/, /^\/404(\.html)?$/, /^\/css\/404\.css$/, /^\/robots\.txt$/, /^\/js\/login\.js$/,
   // Урилгын холбоос — нийтэд нээлттэй (зөвхөн урьсан гишүүний товч нэр, дүүрэг харагдана)
-  /^\/invite\/?$/, /^\/invite\.html$/, /^\/api\/invite\/?$/, /^\/js\/invite\.js$/,
+  /^\/invite\/?$/, /^\/invite\.html$/, /^\/js\/invite\.js$/,
+  /^\/survey\/?$/, /^\/survey\.html$/, /^\/api\/survey\/?$/, /^\/js\/survey\.js$/, /^\/css\/survey\.css$/,
   /^\/api\/register\/?$/, /^\/js\/invite-address\.json$/,
   // Гишүүний өөрийн хуудас — /api/me өөрөө ub_member күүкиг шалгана; HTML/JS-д өгөгдөл байхгүй
   /^\/me\/?$/, /^\/me\.html$/, /^\/js\/me\.js$/, /^\/css\/me\.css$/, /^\/api\/me\/?$/,
@@ -24,7 +25,7 @@ const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/adm
   // Үйл ажиллагааны зарлал: GET — админ эсвэл гишүүний сешн, POST — зөвхөн админ (функц өөрөө шалгана)
   /^\/api\/announcements\/?$/, /^\/js\/ann\.js$/, /^\/css\/ann\.css$/,
   /^\/js\/tree\.js$/, /^\/js\/d3\.min\.js$/, /^\/css\/tree\.css$/];
-const ADMIN_ONLY = [/^\/admin\/?$/, /^\/admin\.html$/, /^\/api\/settings\/?$/, /^\/api\/credentials\/?$/, /^\/api\/leaders\/?$/, /^\/api\/members\/?$/, /^\/api\/registrations\/?$/, /^\/api\/tasks\/?$/];
+const ADMIN_ONLY = [/^\/admin\/?$/, /^\/admin\.html$/, /^\/api\/settings\/?$/, /^\/api\/credentials\/?$/, /^\/api\/leaders\/?$/, /^\/api\/members\/?$/, /^\/api\/registrations\/?$/, /^\/api\/tasks\/?$/, /^\/api\/admin\/?$/];
 const MCOOKIE = 'ub_member';
 // Намын гишүүнд ч хаалттай өгөгдөл (зөвхөн админ): гишүүдийн бүтцийн задаргаа, сар бүрийн шинэ гишүүд
 const MEMBER_DENY = [/^\/data\/members_(scope|monthly)\.csv$/];
