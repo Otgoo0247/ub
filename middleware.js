@@ -14,7 +14,7 @@
 export const config = { matcher: '/:path*', runtime: 'nodejs' };
 
 const COOKIE = 'ub_session';
-const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/admin-login\.html$/, /^\/api\/auth\/?$/, /^\/css\/(tokens|login)\.css$/, /^\/fonts\//, /^\/favicon\.svg$/, /^\/logo\.png$/, /^\/favicon\.ico$/, /^\/icons\//, /^\/manifest\.webmanifest$/, /^\/og-image\.png$/, /^\/404(\.html)?$/, /^\/css\/404\.css$/, /^\/robots\.txt$/, /^\/js\/login\.js$/,
+const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/admin-login\.html$/, /^\/api\/auth\/?$/, /^\/css\/(tokens|login)\.css$/, /^\/fonts\//, /^\/favicon\.svg$/, /^\/logo\.png$/, /^\/favicon\.ico$/, /^\/icons\//, /^\/manifest\.webmanifest$/, /^\/og-image\.png$/, /^\/404(\.html)?$/, /^\/css\/404\.css$/, /^\/robots\.txt$/, /^\/js\/login(-bg)?\.js$/,
   // Урилгын холбоос — нийтэд нээлттэй (зөвхөн урьсан гишүүний товч нэр, дүүрэг харагдана)
   /^\/invite\/?$/, /^\/invite\.html$/, /^\/js\/invite\.js$/,
   /^\/survey\/?$/, /^\/survey\.html$/, /^\/api\/survey\/?$/, /^\/js\/survey\.js$/, /^\/css\/survey\.css$/,
