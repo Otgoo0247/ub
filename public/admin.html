@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/irts.css?v=20261120-25">
   <link rel="stylesheet" href="css/aimag.css?v=20261217-10">
   <link rel="stylesheet" href="css/admin.css?v=20261229-1">
-  <link rel="stylesheet" href="css/admin-app.css?v=20261229-5">
+  <link rel="stylesheet" href="css/admin-app.css?v=20261230-1">
   <script src="js/d3.min.js?v=20261120-25" defer></script>
   <script src="js/dash-runtime.js?v=20261229-4" defer></script>
   <script src="js/config.js?v=20261120-25" defer></script>
@@ -38,9 +38,10 @@
   <script src="js/topojson-client.min.js?v=3.1.0" defer></script>
   <script src="js/aimag-view.js?v=20261217-10" defer></script>
   <script src="js/admin-aimag.js?v=20261217-3" defer></script>
-  <script src="js/adm-ui.js?v=20261229-1" defer></script>
+  <script src="js/adm-ui.js?v=20261230-1" defer></script>
   <script src="js/admin.js?v=20261229-3" defer></script>
-  <script src="js/admin-shell.js?v=20261229-5" defer></script>
+  <script src="js/admin-cal.js?v=20261230-1" defer></script>
+  <script src="js/admin-shell.js?v=20261230-1" defer></script>
 </head>
 <body data-require="admin" class="adm-body">
   <div class="ub adm adm-app" id="ub">
@@ -61,6 +62,7 @@
         <a class="adm-nav-a" href="#arga" data-nav="arga"><span class="adm-ic" data-ic="calendar"></span><span class="adm-nav-t">Арга хэмжээ</span><span class="adm-nbadge" data-badge="arga" hidden></span></a>
         <a class="adm-nav-a" href="#irts" data-nav="irts"><span class="adm-ic" data-ic="clipboard"></span><span class="adm-nav-t">Ирц бүртгэл</span><span class="adm-nbadge" data-badge="irts" hidden></span></a>
         <a class="adm-nav-a" href="#zarlal" data-nav="zarlal"><span class="adm-ic" data-ic="megaphone"></span><span class="adm-nav-t">Зар мэдээлэл</span></a>
+        <a class="adm-nav-a" href="#khuanli" data-nav="khuanli"><span class="adm-ic" data-ic="calcheck"></span><span class="adm-nav-t">Хуанли</span><span class="adm-nbadge is-alert" data-badge="khuanli" hidden></span></a>
         <p class="adm-nav-h">Хяналт</p>
         <a class="adm-nav-a" href="#soshial" data-nav="soshial"><span class="adm-ic" data-ic="bars"></span><span class="adm-nav-t">Сошиал хяналт</span></a>
         <a class="adm-nav-a" href="#erembe" data-nav="erembe"><span class="adm-ic" data-ic="trophy"></span><span class="adm-nav-t">Эрэмбэ</span></a>
@@ -444,6 +446,29 @@
         </section>
         </section>
 
+        <section class="adm-page" data-page="khuanli" hidden>
+          <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Хуанли</h1><p class="adm-subtitle">Ажлаа өдрөөр тэмдэглэж, биелэлтийг нь хянана</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="cal-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button><button type="button" class="adm-btn is-primary" id="cal-add"><span class="adm-ic" data-ic="plus"></span><span>Ажил нэмэх</span></button></div></div>
+          <p class="adm-sum adm-sum-0 cal-msg" id="cal-msg" role="status" hidden></p>
+          <div class="adm-kpis" id="cal-kpis"></div>
+          <div class="cal-layout">
+            <div class="adm-card cal-gridcard" id="cal-gridcard">
+              <div class="cal-head">
+                <h2 class="adm-h2" id="cal-title" aria-live="polite"></h2>
+                <div class="cal-nav">
+                  <button type="button" class="adm-iconbtn" id="cal-prev" aria-label="Өмнөх сар"><span class="adm-ic cal-flip" data-ic="right"></span></button>
+                  <button type="button" class="adm-btn cal-todaybtn" id="cal-today">Өнөөдөр</button>
+                  <button type="button" class="adm-iconbtn" id="cal-next" aria-label="Дараах сар"><span class="adm-ic" data-ic="right"></span></button>
+                </div>
+              </div>
+              <div class="cal-legend cal-legend-top"><span class="cal-lg is-plan"><i></i>Төлөвлөсөн</span><span class="cal-lg is-doing"><i></i>Хийгдэж буй</span><span class="cal-lg is-done"><i></i>Дууссан</span><span class="cal-lg is-late"><i></i>Хугацаа хэтэрсэн</span><span class="cal-lg is-event"><i></i>Арга хэмжээ</span></div>
+              <div class="cal-grid" id="cal-grid" role="grid" aria-label="Сарын хуанли"></div>
+              <p class="adm-note cal-hint">Өдөр дээр дарж сонгоно, хоёр дарж шинэ ажил нэмнэ. Гарын сумаар өдөр хооронд шилжинэ.</p>
+            </div>
+            <div class="adm-card cal-day" id="cal-day" aria-live="polite"></div>
+          </div>
+          <div class="adm-card" id="cal-progress"></div>
+        </section>
+
         <section class="adm-page" data-page="soshial" hidden>
           <div class="adm-pagehead"><div class="adm-ph-tx"><h1 class="adm-title">Сошиал хяналт</h1><p class="adm-subtitle" id="soshial-sub">Бүртгүүлэгчдийн Facebook профайл, группын холбоос</p></div><div class="adm-ph-btns"><button type="button" class="adm-btn" id="soc-xl"><span class="adm-ic" data-ic="download"></span><span>Тайлан татах</span></button></div></div>
           <div class="adm-kpis" id="soc-kpis"></div>
@@ -500,6 +525,33 @@
       </main>
     </div>
   </div>
+  <dialog class="adm-dlg" id="cal-dlg" aria-labelledby="cal-dlg-t">
+    <form id="cal-form" method="dialog" novalidate>
+      <div class="adm-dlg-h"><h2 class="adm-h2" id="cal-dlg-t">Шинэ ажил</h2></div>
+      <div class="adm-dlg-b">
+        <label class="adm-fld"><span>Ажил</span><input type="text" name="title" maxlength="140" placeholder="Жишээ нь: Хорооны хурлын тайлан бэлдэх" required></label>
+        <div class="adm-fld-row">
+          <label class="adm-fld"><span>Огноо</span><input type="date" name="date" required></label>
+          <label class="adm-fld"><span>Цаг (заавал биш)</span><input type="time" name="time"></label>
+        </div>
+        <label class="adm-fld"><span>Хариуцагч (заавал биш)</span><input type="text" name="owner" maxlength="60" placeholder="Нэр эсвэл баг"></label>
+        <fieldset class="adm-fld cal-status"><legend>Төлөв</legend>
+          <label><input type="radio" name="status" value="plan" checked><span>Төлөвлөсөн</span></label>
+          <label><input type="radio" name="status" value="doing"><span>Хийгдэж буй</span></label>
+          <label><input type="radio" name="status" value="done"><span>Дууссан</span></label>
+        </fieldset>
+        <label class="adm-fld"><span>Биелэлт <b id="cal-pval">0%</b></span><input type="range" name="progress" min="0" max="100" step="10" value="0"></label>
+        <label class="adm-fld"><span>Тэмдэглэл (заавал биш)</span><textarea name="note" rows="3" maxlength="1500" placeholder="Нэмэлт тайлбар, үр дүн"></textarea></label>
+        <p class="adm-ferr" id="cal-ferr" role="alert"></p>
+      </div>
+      <div class="adm-dlg-f">
+        <button type="button" class="adm-btn cal-del" id="cal-del" hidden>Устгах</button>
+        <span class="adm-dlg-sp"></span>
+        <button type="button" class="adm-btn" id="cal-cancel">Болих</button>
+        <button type="submit" class="adm-btn is-primary" id="cal-save">Хадгалах</button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="adm-palette" id="adm-palette" aria-label="Хайх">
     <div class="adm-pal-in"><span class="adm-ic" data-ic="search"></span><input type="search" id="adm-pal-q" placeholder="Хуудас, хүн, арга хэмжээ хайх…" autocomplete="off" aria-controls="adm-pal-list"><kbd>Esc</kbd></div>
     <div class="adm-pal-list" id="adm-pal-list" role="listbox"></div>

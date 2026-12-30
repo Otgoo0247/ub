@@ -37,6 +37,7 @@
   document.addEventListener('adm:rows', (e) => { D.rows = e.detail; changed(); });
   document.addEventListener('adm:att', (e) => { D.att = e.detail; changed(); });
   document.addEventListener('adm:ann', (e) => { D.ann = e.detail; changed(); });
+  document.addEventListener('adm:tasks', (e) => { D.tasks = e.detail; changed(); });
   if (A() && A().rows()) D.rows = A().rows();
   let annP = null, attP = null, leadP = null, cfgP = null;
   const needAnn = () => annP || (annP = (window.UBAnn ? window.UBAnn.load(true) : Promise.resolve(null)).then((d) => { if (d) { D.ann = d; changed(); } return d; }));
@@ -61,7 +62,7 @@
   /* ---------- Хуудаснууд, шилжилт ---------- */
   const PAGES = {
     samb: 'Хяналтын самбар', hunam: 'Хүн ам, гишүүнчлэл', salbar: 'Салбарын сүлжээ', gishuun: 'Гишүүнчлэл', surguuli: 'Сургууль, ЕБС', dotuur: 'Дотуур байр',
-    arga: 'Арга хэмжээ', irts: 'Ирц бүртгэл', zarlal: 'Зар мэдээлэл', soshial: 'Сошиал хяналт', erembe: 'Эрэмбэ', tailan: 'Тайлан', tokhirgoo: 'Тохиргоо',
+    arga: 'Арга хэмжээ', irts: 'Ирц бүртгэл', zarlal: 'Зар мэдээлэл', khuanli: 'Хуанли', soshial: 'Сошиал хяналт', erembe: 'Эрэмбэ', tailan: 'Тайлан', tokhirgoo: 'Тохиргоо',
   };
   const ALIAS = { urisan: 'gishuun', erh: 'gishuun/erh', aimag: 'salbar' };
   let cur = '';
@@ -92,6 +93,7 @@
     if (page === 'arga') { needAnn(); needAtt(); renderEvents(); }
     if (page === 'irts' && api) { Promise.resolve(needAtt()).then(() => api.setAttEvent(arg || '')); }
     if (page === 'zarlal' && api) { const p = api.mountAnn(); if (arg && p) p.then(() => (arg === 'new' ? window.UBAnnAdmin.focusNew() : arg.startsWith('new:') ? window.UBAnnAdmin.focusNew(arg.slice(4)) : window.UBAnnAdmin.edit(arg))); }
+    if (page === 'khuanli' && window.UBCal) window.UBCal.show(arg);
     if (page === 'soshial') { needCfg(); renderSoc(); }
     if (page === 'erembe') renderRank();
     if (page === 'tailan') { needAnn(); needAtt(); renderReports(); }
@@ -140,15 +142,17 @@
     const since = Date.parse(seenAt());
     const fresh = (D.rows || []).filter((r) => Date.parse(r.t) > since).sort((a, b) => String(b.t).localeCompare(String(a.t)));
     const td = events().filter((e) => e.status === 'today');
-    return { fresh, td };
+    const t = today(), tk = D.tasks || [];
+    const late = tk.filter((x) => x.status !== 'done' && x.date < t), dueToday = tk.filter((x) => x.status !== 'done' && x.date === t);
+    return { fresh, td, late, dueToday };
   }
   function paintBell() {
-    const { fresh, td } = notes();
-    $('adm-bell-dot').hidden = !(fresh.length || td.length);
+    const { fresh, td, late, dueToday } = notes();
+    $('adm-bell-dot').hidden = !(fresh.length || td.length || late.length || dueToday.length);
     $('adm-bell').setAttribute('aria-label', `Мэдэгдэл${fresh.length ? ` — ${fresh.length} шинэ бүртгэл` : ''}`);
   }
   function renderNotes() {
-    const { fresh, td } = notes();
+    const { fresh, td, late, dueToday } = notes();
     const box = $('adm-notes');
     const head = el('div', 'adm-pop-h'); head.append(el('b', null, 'Мэдэгдэл'));
     const mark = el('button', 'adm-linkbtn', 'Уншсан болгох'); mark.type = 'button';
@@ -161,6 +165,12 @@
       const tx = el('span'); tx.append(el('b', null, `Өнөөдөр: ${e.title}`), el('small', null, [e.time, e.place, `${int(e.n)} ирц`].filter(Boolean).join(' · ')));
       a.append(tx); list.append(a);
     });
+    if (late.length || dueToday.length) {
+      const a = el('a', 'adm-note-i'); a.href = `#khuanli/${today()}`;
+      a.append(icon('calcheck', `adm-note-ic${late.length ? ' is-rose' : ''}`));
+      const tx = el('span'); tx.append(el('b', null, late.length ? `${late.length} ажил хугацаа хэтэрсэн` : `Өнөөдөр ${dueToday.length} ажил`), el('small', null, [late.length && dueToday.length ? `өнөөдөр ${dueToday.length} ажил` : null, 'Хуанлиас харах'].filter(Boolean).join(' · ')));
+      a.append(tx); list.append(a);
+    }
     fresh.slice(0, 6).forEach((r) => {
       const a = el('a', 'adm-note-i'); a.href = '#gishuun';
       a.addEventListener('click', () => { if (A()) A().setPeopleQuery(r.phone || r.name); });
@@ -169,7 +179,7 @@
       a.append(tx); list.append(a);
     });
     if (fresh.length > 6) { const a = el('a', 'adm-note-more', `+${int(fresh.length - 6)} шинэ бүртгэл — бүгдийг харах`); a.href = '#gishuun'; list.append(a); }
-    if (!td.length && !fresh.length) list.append(el('p', 'adm-pop-empty', 'Шинэ мэдэгдэл алга.'));
+    if (!td.length && !fresh.length && !late.length && !dueToday.length) list.append(el('p', 'adm-pop-empty', 'Шинэ мэдэгдэл алга.'));
     box.replaceChildren(head, list);
   }
   popup($('adm-bell'), $('adm-notes'), renderNotes);
@@ -183,7 +193,7 @@
   /* ---------- Хайлт (Ctrl K) ---------- */
   const pal = $('adm-palette'), palQ = $('adm-pal-q'), palL = $('adm-pal-list');
   let palItems = [], palIdx = 0;
-  const NAVICON = { samb: 'grid', hunam: 'map', salbar: 'network', gishuun: 'users', surguuli: 'school', dotuur: 'building', arga: 'calendar', irts: 'clipboard', zarlal: 'megaphone', soshial: 'bars', erembe: 'trophy', tailan: 'download', tokhirgoo: 'settings' };
+  const NAVICON = { samb: 'grid', hunam: 'map', salbar: 'network', gishuun: 'users', surguuli: 'school', dotuur: 'building', arga: 'calendar', irts: 'clipboard', zarlal: 'megaphone', khuanli: 'calcheck', soshial: 'bars', erembe: 'trophy', tailan: 'download', tokhirgoo: 'settings' };
   function palBuild() {
     const q = palQ.value.trim().toLowerCase();
     const out = [];
@@ -191,6 +201,8 @@
     if (q.length >= 2) {
       (D.rows || []).filter((r) => r.hay.includes(q)).slice(0, 6).forEach((r) => out.push({ g: 'Бүртгүүлэгч', ic: 'userplus', t: r.name, s: [r.where, r.phone].filter(Boolean).join(' · '),
         go: () => { go('gishuun'); A().setPeopleQuery(r.phone || r.name); } }));
+      (D.tasks || []).filter((x) => `${x.title} ${x.owner || ''}`.toLowerCase().includes(q)).slice(0, 5).forEach((x) => out.push({ g: 'Ажил', ic: 'calcheck', t: x.title, s: [x.date, x.owner, `${x.progress}%`].filter(Boolean).join(' · '),
+        go: () => go(`khuanli/${x.date}`) }));
       events().filter((e) => `${e.title} ${e.place || ''}`.toLowerCase().includes(q)).slice(0, 5).forEach((e) => out.push({ g: 'Арга хэмжээ', ic: 'calendar', t: e.title, s: [e.date, e.place].filter(Boolean).join(' · '),
         go: () => { go('arga'); $('ev-q').value = e.title; ev.q = e.title; renderEvents(); } }));
     }
@@ -218,6 +230,7 @@
     if (e.key === 'ArrowDown') { e.preventDefault(); palIdx = Math.min(palItems.length - 1, palIdx + 1); palPaint(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); palIdx = Math.max(0, palIdx - 1); palPaint(); }
     else if (e.key === 'Enter' && palItems[palIdx]) { e.preventDefault(); const it = palItems[palIdx]; pal.close(); it.go(); }
+    else if (e.key === 'Escape') { e.preventDefault(); pal.close(); }
   });
   pal.addEventListener('click', (e) => { if (e.target === pal) pal.close(); });
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (pal.open) pal.close(); else palOpen(); } });
@@ -506,6 +519,7 @@
     const R = [
       { ic: 'userplus', tone: 'blue', t: 'Урьсан хүмүүс', d: 'Бүх бүртгүүлэгч: хаяг, утас, Facebook, урьсан хүн, урилгын код.', n: rows ? `${int(rows.length)} мөр` : '…', run: () => api.exportPeople(true) },
       { ic: 'calendar', tone: 'violet', t: 'Арга хэмжээ', d: 'Огноотой зарлал бүр, төлөв, ирцийн тоо.', n: evs ? `${int(evs.length)} мөр` : '…', run: () => Promise.all([needAnn(), needAtt()]).then(exportEvents) },
+      { ic: 'calcheck', tone: 'amber', t: 'Ажлын хуанли', d: 'Тэмдэглэсэн ажил бүрийн огноо, хариуцагч, төлөв, биелэлтийн хувь.', n: D.tasks ? `${int(D.tasks.length)} мөр` : '…', run: () => Promise.resolve(window.UBCal && (window.UBCal.items() || window.UBCal.load())).then(() => window.UBCal && window.UBCal.exportXlsx()) },
       { ic: 'clipboard', tone: 'green', t: 'Ирц', d: 'Зургаар баталгаажуулсан ирцийн бүртгэл (зураггүйгээр).', n: D.att ? `${int(D.att.length)} мөр` : '…', run: () => Promise.resolve(needAtt()).then(() => api.exportAtt(true)) },
       { ic: 'trophy', tone: 'amber', t: 'Урилгын эрэмбэ', d: 'Урьсан хүн бүрийн шууд ба бүх үеийн урилгын тоо.', n: rows ? `${int(new Set(rows.map((r) => r.invCode)).size)} мөр` : '…', run: exportRank },
       { ic: 'facebook', tone: 'blue', t: 'Facebook профайл', d: 'Профайлаа үлдээсэн бүртгүүлэгчид.', n: rows ? `${int(rows.filter((r) => r.fb).length)} мөр` : '…', run: exportSoc },
@@ -541,7 +555,7 @@
     revoke_all: ['Бүх төхөөрөмжөөс гаргасан', 'violet'], logout_idle: ['Идэвхгүй тул гарсан', 'gray'], cred_view: ['Нууц үгийн жагсаалт нээсэн', 'amber'],
     cred_generate: ['Нэвтрэх эрх үүсгэсэн', 'blue'], cred_reset: ['Нууц үг шинэчилсэн', 'amber'], ann_create: ['Зарлал нийтэлсэн', 'blue'], ann_update: ['Зарлал зассан', 'blue'],
     ann_delete: ['Зарлал устгасан', 'rose'], attendance_delete: ['Ирц устгасан', 'rose'], leaders_replace: ['Ахлагчдын Excel шинэчилсэн', 'blue'], leaders_clear: ['Ахлагчдын бүртгэл устгасан', 'rose'],
-    settings_fb: ['FB группын холбоос', 'blue'],
+    settings_fb: ['FB группын холбоос', 'blue'], task_create: ['Ажил нэмсэн', 'blue'], task_update: ['Ажил зассан', 'blue'], task_done: ['Ажил дууссан', 'green'], task_delete: ['Ажил устгасан', 'rose'],
   };
   const fmt = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : `${ymd(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
   const device = (ua) => { const u = String(ua || ''); const os = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'macOS' : /Linux/.test(u) ? 'Linux' : '';
@@ -605,9 +619,12 @@
     set('gishuun', D.rows ? D.rows.length : 0);
     set('arga', D.ann ? events().filter((e) => e.status !== 'done').length : 0);
     set('irts', D.att ? D.att.filter((r) => r.date === today()).length : 0);
+    set('khuanli', D.tasks ? D.tasks.filter((x) => x.status !== 'done' && x.date <= today()).length : 0);
   }
 
-  waiters.push(badges, paintBell, () => { if (cur === 'samb') renderHome(); else if (cur === 'arga') renderEvents(); else if (cur === 'erembe') renderRank(); else if (cur === 'soshial') renderSoc(); else if (cur === 'tailan') renderReports(); });
+  waiters.push(badges, paintBell, () => { if (cur === 'khuanli' && window.UBCal) window.UBCal.show(''); if (cur === 'samb') renderHome(); else if (cur === 'arga') renderEvents(); else if (cur === 'erembe') renderRank(); else if (cur === 'soshial') renderSoc(); else if (cur === 'tailan') renderReports(); });
+  window.UBAdminShell = { events, needAnn: () => needAnn() };
   route();
   needAnn(); // мэдэгдэл, цэсний тоонд
+  if (window.UBCal) window.UBCal.load(); // хуанлийн сануулга (хонх, цэсний тоо)
 })();
