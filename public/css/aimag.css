@@ -146,3 +146,47 @@
 .ub:not(.is-aimag-mode) .ub-aimagonly{display:none !important}
 .ag-dash.is-ext .ag-dash-head .ag-dash-link{align-self:flex-end}
 .ag-sync{display:none}
+/* ---------- Газрын зургийн загварууд (js/aimag-view.js MAP_STYLES) ---------- */
+.ag-geo-box.is-tiles{border-radius:16px;overflow:hidden;background:#11151C}
+.ag-geo-box.is-relief{background:#E9ECEF}
+.ag-geo-box.is-dark{background:#0E1014}
+.ag-geo-tiles image{opacity:0;transition:opacity .35s ease}
+.ag-geo-tiles image.is-on{opacity:1}
+@media (prefers-reduced-motion:reduce){.ag-geo-tiles image{transition:none}}
+.ag-geo-maskg{pointer-events:none}
+.ag-geo-mask{fill:rgba(9,11,16,.52)}
+.ag-geo.is-relief .ag-geo-mask{fill:rgba(246,247,249,.62)}
+.ag-geo.is-dark .ag-geo-mask{fill:rgba(0,0,0,.42)}
+/* Хиймэл дагуул, шөнийн: цагаан хил, цагаан шошго бараан хүрээтэй */
+.ag-geo.is-sat .ag-geo-a,.ag-geo.is-sat .ag-geo-s,.ag-geo.is-dark .ag-geo-a,.ag-geo.is-dark .ag-geo-s{stroke:rgba(255,255,255,.78);stroke-width:1}
+.ag-geo.is-sat .ag-geo-a:hover,.ag-geo.is-sat .ag-geo-s:hover,.ag-geo.is-dark .ag-geo-a:hover,.ag-geo.is-dark .ag-geo-s:hover,
+.ag-geo.is-sat .ag-geo-a:focus-visible,.ag-geo.is-sat .ag-geo-s:focus-visible,.ag-geo.is-dark .ag-geo-a:focus-visible,.ag-geo.is-dark .ag-geo-s:focus-visible,
+.ag-geo.is-sat .ag-geo-s.is-sel,.ag-geo.is-dark .ag-geo-s.is-sel{stroke:#fff;stroke-width:2.4}
+.ag-geo.is-sat .ag-geo-rb,.ag-geo.is-dark .ag-geo-rb{stroke:#fff;opacity:.95;stroke-width:1.8}
+.ag-geo.is-sat .ag-geo-rb.is-sel,.ag-geo.is-dark .ag-geo-rb.is-sel{stroke-width:2.8}
+.ag-geo.is-sat .ag-geo-l text,.ag-geo.is-dark .ag-geo-l text{fill:#fff;stroke:rgba(8,10,14,.82);stroke-width:3.6px}
+.ag-geo.is-sat .ag-geo-dot,.ag-geo.is-dark .ag-geo-dot{fill:#fff;stroke:#141824}
+.ag-geo.is-sat .ag-geo-ctx,.ag-geo.is-dark .ag-geo-ctx{fill:rgba(255,255,255,.03);stroke:rgba(255,255,255,.45);opacity:1}
+.ag-geo.is-sat .ag-geo-ctx:hover,.ag-geo.is-dark .ag-geo-ctx:hover{fill:rgba(255,255,255,.14)}
+.ag-geo.is-sat .ag-geo-a.is-zero,.ag-geo.is-dark .ag-geo-a.is-zero{stroke-dasharray:3 3}
+/* Гадарга: цагаан хил, бараан шошго */
+.ag-geo.is-relief .ag-geo-a,.ag-geo.is-relief .ag-geo-s{stroke:rgba(255,255,255,.92);stroke-width:1.1}
+.ag-geo.is-relief .ag-geo-l text{stroke:rgba(255,255,255,.9);stroke-width:3.4px}
+.ag-geo.is-relief .ag-geo-ctx{fill:rgba(255,255,255,.3);stroke:rgba(255,255,255,.9);opacity:1}
+.ag-geo.is-relief .ag-geo-rb{stroke:#2A2F3A;opacity:.7}
+/* Бөмбөлөг */
+.ag-geo-bub{fill:rgba(227,38,44,.86);stroke:#fff;stroke-width:1.6}
+.ag-geo.is-bubble .ag-geo-a,.ag-geo.is-bubble .ag-geo-s{stroke:var(--color-panel);stroke-width:1.4}
+.ag-geo.is-bubble .ag-geo-a:hover,.ag-geo.is-bubble .ag-geo-s:hover{fill:color-mix(in oklab,var(--series-1) 16%,var(--color-panel))}
+.ag-geo-l text.ag-geo-bv{fill:#fff;stroke:none;font-size:15px;font-weight:850;font-variant-numeric:tabular-nums}
+.ag-geo-bn{font-size:12.5px;font-weight:700}
+.ag-geo.is-soum .ag-geo-l text.ag-geo-bv{font-size:12.5px}
+.ag-bub-key{display:inline-block;width:34px;height:18px;background:radial-gradient(circle at 6px 12px,rgba(227,38,44,.86) 4px,transparent 4.5px),radial-gradient(circle at 25px 9px,rgba(227,38,44,.86) 8.5px,transparent 9px)}
+/* Загвар сонгох */
+.ag-geo-styles{display:flex;flex-wrap:wrap;gap:2px;width:fit-content;max-width:100%;margin:0 0 10px auto;padding:3px;border-radius:999px;background:var(--color-bg);border:1px solid var(--color-border-line)}
+.ag-geo-styles button{appearance:none;border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--color-fg-muted);height:30px;padding:0 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.ag-geo-styles button:hover{color:var(--color-fg)}
+.ag-geo-styles button[aria-pressed="true"]{background:var(--series-1);color:#fff}
+.ag-geo-styles button:focus-visible{outline:2px solid var(--series-1);outline-offset:1px}
+.ag-geo-box.is-tiles .ag-geo-nav{left:10px;top:10px}
+@media (max-width:640px){.ag-geo-styles{margin-left:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ag-geo-styles button{height:28px;padding:0 10px;font-size:12px}.ag-geo-box.is-tiles{border-radius:12px}}

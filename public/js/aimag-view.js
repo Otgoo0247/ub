@@ -75,6 +75,41 @@
   const SMALL = new Set(['Улаанбаатар', 'Орхон', 'Дархан-Уул', 'Говьсүмбэр']);
   const SMALL_DX = { 'Улаанбаатар': [10, 5, 'start'], 'Орхон': [-10, 5, 'end'], 'Дархан-Уул': [-6, -9, 'end'], 'Говьсүмбэр': [10, 5, 'start'] };
 
+  /* Газрын зургийн загвар. tile-тэй загварт проекц Web Mercator болж суурь зурагтай яг давхцана.
+     Tile-ийг хэрэглэгчийн хөтөч шууд Esri / CARTO-оос ачаална (CSP img-src-д зөвшөөрөгдсөн). */
+  const MAP_STYLES = [
+    { id: 'sat', name: 'Хиймэл дагуул', maxZ: 17, url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
+      credit: 'Суурь зураг: © Esri — World Imagery (Esri, Maxar, Earthstar Geographics, GIS User Community).' },
+    { id: 'relief', name: 'Гадарга', maxZ: 13, url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/${z}/${y}/${x}`,
+      credit: 'Суурь зураг: © Esri — World Shaded Relief.' },
+    { id: 'dark', name: 'Шөнийн', maxZ: 18, url: (z, x, y, r) => `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/dark_nolabels/${z}/${x}/${y}${r ? '@2x' : ''}.png`,
+      credit: 'Суурь зураг: © CARTO, © OpenStreetMap-ийн хувь нэмэр оруулагчид.' },
+    { id: 'plain', name: 'Энгийн' },
+    { id: 'bubble', name: 'Бөмбөлөг' },
+  ];
+  const tilesAllowed = () => !(window.UB_CONFIG && window.UB_CONFIG.basemap === false);
+  const STYLE_KEY = 'ub.agmap.style.v1';
+  let mapStyle = (() => { try { return localStorage.getItem(STYLE_KEY) || 'sat'; } catch (e) { return 'sat'; } })();
+  function styleDef() {
+    let s = MAP_STYLES.find((x) => x.id === mapStyle) || MAP_STYLES[0];
+    if (s.url && !tilesAllowed()) s = MAP_STYLES.find((x) => x.id === 'plain');
+    return s;
+  }
+  /* d3.geoMercator (rotate 0) → Web Mercator tile-ууд: дэлгэцийн [0,W]×[0,H]-ийг хамрах tile бүрийн байрлал */
+  function tilesFor(proj, W, H, S) {
+    const k = proj.scale() * 2 * Math.PI, [tx, ty] = proj.translate();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const z = Math.max(1, Math.min(S.maxZ, Math.ceil(Math.log2((k * dpr) / 256) - 0.15)));
+    const n = 2 ** z, ts = k / n, x0 = tx - k / 2, y0 = ty - k / 2;
+    const out = [];
+    for (let y = Math.max(0, Math.floor(-y0 / ts)); y <= Math.min(n - 1, Math.floor((H - y0) / ts)); y += 1) {
+      for (let x = Math.max(0, Math.floor(-x0 / ts)); x <= Math.min(n - 1, Math.floor((W - x0) / ts)); x += 1) {
+        out.push({ url: S.url(z, x, y, dpr > 1), x: x0 + x * ts, y: y0 + y * ts, s: ts });
+      }
+    }
+    return out;
+  }
+
   function summarize(rows) {
     const f = rows.filter((r) => r.gender === 'Эмэгтэй').length, m = rows.filter((r) => r.gender === 'Эрэгтэй').length;
     const ages = rows.map((r) => r.age).filter((a) => a != null);
@@ -243,21 +278,48 @@
       const aimagF = GEO.aimag.features, regionF = GEO.region.features;
       const focus = atAimag ? aimagF.find((f) => f.properties.aimag === st.aimag)
         : st.region ? regionF.find((f) => f.properties.region === st.region) : null;
-      const proj = d3.geoConicEqualArea().parallels([43, 50]).rotate([-104, 0])
+      const S = styleDef(), TILES = !!S.url, BUB = S.id === 'bubble';
+      const proj = (TILES ? d3.geoMercator() : d3.geoConicEqualArea().parallels([43, 50]).rotate([-104, 0]))
         .fitExtent([[12, 12], [W - 12, H - 12]], focus || GEO.aimag);
       const path = d3.geoPath(proj);
       const svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', `ag-geo${atAimag ? ' is-soum' : ''}`); svg.setAttribute('role', 'group');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', `ag-geo${atAimag ? ' is-soum' : ''} is-${S.id}${TILES ? ' is-tiles' : ''}`); svg.setAttribute('role', 'group');
       svg.setAttribute('aria-label', atAimag ? `${st.aimag} — ${ub ? 'дүүрэг' : 'сум'}ын газрын зураг` : 'Монгол Улсын аймгуудын газрын зураг, ахлагчийн тоогоор');
       const layer = (cls) => { const g = document.createElementNS(NS, 'g'); if (cls) g.setAttribute('class', cls); svg.append(g); return g; };
+      if (TILES) {
+        const gT = layer('ag-geo-tiles'); gT.setAttribute('aria-hidden', 'true');
+        tilesFor(proj, W, H, S).forEach((t) => {
+          const im = document.createElementNS(NS, 'image');
+          im.setAttribute('x', t.x.toFixed(2)); im.setAttribute('y', t.y.toFixed(2)); im.setAttribute('width', (t.s + 0.6).toFixed(2)); im.setAttribute('height', (t.s + 0.6).toFixed(2));
+          im.setAttribute('preserveAspectRatio', 'none'); im.addEventListener('load', () => im.classList.add('is-on'), { once: true });
+          im.setAttribute('href', t.url); gT.append(im);
+        });
+        // Сонгосон нутгаас гадуурхыг бүдгэрүүлнэ (тэгш/сондгой дүрэм: тэгш өнцөгт − нутгийн хил)
+        const hole = atAimag ? path(focus) : path(GEO.aimag);
+        const mk = document.createElementNS(NS, 'path'); mk.setAttribute('d', `M0,0H${W}V${H}H0Z${hole || ''}`); mk.setAttribute('fill-rule', 'evenodd'); mk.setAttribute('class', 'ag-geo-mask');
+        layer('ag-geo-maskg').append(mk);
+      }
       const gBase = layer(), gUnits = layer(), gReg = layer('ag-geo-reg'), gTop = layer(), gLab = layer('ag-geo-labels');
       gLab.setAttribute('aria-hidden', 'true');
-      const fillOf = (n, max) => (n ? `color-mix(in oklab, var(--series-1) ${14 + Math.round(86 * Math.sqrt(n / max))}%, var(--color-panel))` : 'var(--color-bg)');
+      const ALPHA = { sat: [0.12, 0.56], relief: [0.18, 0.66], dark: [0.14, 0.72] };
+      const fillOf = (n, max) => {
+        const t = Math.sqrt(n / max);
+        if (TILES) { const [a0, a1] = ALPHA[S.id]; return n ? `rgba(${S.id === 'dark' ? '255,70,76' : '227,38,44'},${(a0 + a1 * t).toFixed(3)})` : S.id === 'relief' ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.05)'; }
+        if (BUB) return n ? 'color-mix(in oklab, var(--series-1) 7%, var(--color-panel))' : 'var(--color-bg)';
+        return n ? `color-mix(in oklab, var(--series-1) ${14 + Math.round(86 * t)}%, var(--color-panel))` : 'var(--color-bg)';
+      };
+      const rOf = (n) => (n ? (atAimag ? 3 + 15 * Math.sqrt(n / max) : 4 + 24 * Math.sqrt(n / max)) : 0);
       const mkPath = (f, cls) => { const pe = document.createElementNS(NS, 'path'); pe.setAttribute('d', path(f)); pe.setAttribute('class', cls); return pe; };
       const label = (x, y, name, n, small, dx, dy, anc, dim) => {
         const g = document.createElementNS(NS, 'g'); g.setAttribute('class', `ag-geo-l${dim ? ' is-dim' : ''}`);
         const t = (cls, tx, ddx, ddy, a) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', cls); e.setAttribute('x', String(x + ddx)); e.setAttribute('y', String(y + ddy)); e.setAttribute('text-anchor', a || 'middle'); e.textContent = tx; g.append(e); };
-        if (small) {
+        if (BUB) {
+          const r = rOf(n);
+          if (r) { const ci = document.createElementNS(NS, 'circle'); ci.setAttribute('cx', String(x)); ci.setAttribute('cy', String(y)); ci.setAttribute('r', r.toFixed(1)); ci.setAttribute('class', 'ag-geo-bub'); g.append(ci); }
+          if (small) { t('ag-geo-sn', `${name} ${n ? int(n) : '—'}`, dx + Math.sign(dx || 1) * Math.max(0, r - 4), dy, anc); }
+          else if (r >= 13) { t('ag-geo-bv', int(n), 0, 6); t('ag-geo-bn', name, 0, r + 15); }
+          else { t('ag-geo-n', name, 0, -Math.max(6, r + 5)); t('ag-geo-v', n ? int(n) : '—', 0, Math.max(15, r + 16)); }
+        } else if (small) {
           const ci = document.createElementNS(NS, 'circle'); ci.setAttribute('cx', String(x)); ci.setAttribute('cy', String(y)); ci.setAttribute('r', '4'); ci.setAttribute('class', 'ag-geo-dot'); g.append(ci);
           t('ag-geo-sn', `${name} ${n ? int(n) : '—'}`, dx, dy, anc);
         } else { t('ag-geo-n', name, 0, -5); t('ag-geo-v', n ? int(n) : '—', 0, 15); }
@@ -322,9 +384,16 @@
         up.addEventListener('click', () => (toRegion ? setSel({ aimag: '', soum: '' }) : setSel({ region: '', aimag: '', soum: '' })));
         nav.append(up);
       }
-      const box = el('div', 'ag-geo-box'); box.append(svg, nav);
-      const src = el('p', 'ag-geo-src', 'Хил: ҮСХ, НҮБ-ын OCHA HDX (COD-AB, CC BY-IGO). Бүсчлэл: УИХ-ын 2024 оны 64-р тогтоол. Хялбаршуулсан — төлөвлөлт, судалгааны зориулалттай.');
-      c.append(box, leg, src);
+      const box = el('div', `ag-geo-box is-${S.id}${TILES ? ' is-tiles' : ''}`); box.append(svg, nav);
+      const sw = el('div', 'ag-geo-styles'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Газрын зургийн загвар');
+      MAP_STYLES.filter((x) => !x.url || tilesAllowed()).forEach((x) => {
+        const b = el('button', null, x.name); b.type = 'button'; b.setAttribute('aria-pressed', String(x.id === S.id));
+        b.addEventListener('click', () => { if (x.id === S.id) return; mapStyle = x.id; try { localStorage.setItem(STYLE_KEY, x.id); } catch (e) { /* хувийн горим */ } hideTip(); render(); });
+        sw.append(b);
+      });
+      if (BUB) leg.replaceChildren(el('span', 'ag-bub-key'), el('span', null, `Тойргийн хэмжээ — ахлагчийн тоо (хамгийн их ${int(max)})`), el('span', 'ag-legend-z', 'Бараан шугам — бүсийн хил'));
+      const src = el('p', 'ag-geo-src', `Хил: ҮСХ, НҮБ-ын OCHA HDX (COD-AB, CC BY-IGO). Бүсчлэл: УИХ-ын 2024 оны 64-р тогтоол. Хялбаршуулсан — төлөвлөлт, судалгааны зориулалттай.${S.credit ? ` ${S.credit}` : ''}`);
+      c.append(sw, box, leg, src);
       return c;
     }
 
