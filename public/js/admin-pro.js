@@ -110,6 +110,7 @@
     const cards = [];
     if (S.role === 'owner') cards.push(adminsCard());
     if (S.role === 'owner' || S.role === 'admin') cards.push(backupCard());
+    cards.push(locCard());
     cards.push(photoCard());
     box.replaceChildren(...cards);
   }
@@ -286,6 +287,43 @@
         return x.ok ? x.d : { error: 'Устгаж чадсангүй.' };
       } });
     if (ok && ok.ok) { msg.textContent = `${ok.cleared.length} бүлгийн өгөгдлийг устгалаа. Хуудсыг шинэчилж байна…`; setTimeout(() => location.reload(), 1800); }
+  }
+
+  /* Ирцийн байршил: горим + ерөнхий ирцийн газар */
+  function locCard() {
+    const c = el('div', 'adm-card pro-card'); c.id = 'pro-loc';
+    c.append(el('h2', 'adm-h2', 'Ирцийн байршил'), el('p', 'adm-note', 'Гишүүд ирц бүртгүүлэхдээ утасныхаа байршлыг илгээнэ. Зарлалд байршил оруулсан арга хэмжээнд тухайн газрын ойролцоо байж л бүртгүүлнэ. Байршлыг зөвхөн админ харна.'));
+    const mode = sel([['ask', 'Асууна, өгөхгүй байж болно (зөвлөмж)'], ['require', 'Заавал байршилтай'], ['off', 'Байршил асуухгүй']], 'ask');
+    mode.className = 'dash-select'; mode.disabled = true;
+    const geo = el('input'); geo.type = 'text'; geo.className = 'pro-inp'; geo.placeholder = 'Ж: 47.9184, 106.9177 (хоосон бол хязгааргүй)'; geo.disabled = true;
+    const rad = sel([['100', '100 м'], ['200', '200 м'], ['500', '500 м'], ['1000', '1 км'], ['3000', '3 км']], '200'); rad.className = 'dash-select'; rad.disabled = true;
+    const save = el('button', 'adm-btn is-primary', 'Хадгалах'); save.type = 'button'; save.disabled = true;
+    const m = el('span', 'ann-msg'); m.setAttribute('role', 'status');
+    const f1 = el('label', 'pro-fld'); f1.append(el('span', null, 'Горим'), mode);
+    const f2 = el('label', 'pro-fld is-grow'); f2.append(el('span', null, '«Ерөнхий ирц»-ийн газар (жишээ нь намын байр)'), geo);
+    const f3 = el('label', 'pro-fld'); f3.append(el('span', null, 'Зай'), rad);
+    const row = el('div', 'pro-row pro-locrow'); row.append(f1, f2, f3);
+    const row2 = el('div', 'pro-row'); row2.append(save, m);
+    c.append(row, row2);
+    api('GET', '/api/settings').then((r) => {
+      if (!r.ok) return;
+      mode.value = r.d.locMode || 'ask';
+      if (r.d.attGeo) { geo.value = `${r.d.attGeo.lat}, ${r.d.attGeo.lng}`; rad.value = String(r.d.attGeo.r); }
+      const w = can(true); mode.disabled = !w; geo.disabled = !w; rad.disabled = !w; save.disabled = !w;
+    });
+    save.addEventListener('click', async () => {
+      let g = null; const v = geo.value.trim();
+      if (v) {
+        const mm = /(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)/.exec(v);
+        if (!mm) { m.textContent = 'Координат буруу. Ж: 47.9184, 106.9177'; return; }
+        g = { lat: Number(mm[1]), lng: Number(mm[2]), r: Number(rad.value) };
+      }
+      save.disabled = true;
+      const x = await api('POST', '/api/settings', { action: 'att_loc', mode: mode.value, geo: g });
+      save.disabled = false;
+      m.textContent = x.ok ? 'Хадгаллаа.' : x.d && x.d.error === 'geo' ? 'Координат буруу байна.' : 'Хадгалж чадсангүй.';
+    });
+    return c;
   }
 
   /* Ирцийн зураг хадгалах хугацаа */

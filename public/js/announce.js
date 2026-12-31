@@ -22,6 +22,19 @@
     const date = el('input'); date.type = 'date'; date.name = 'date';
     const time = el('input'); time.type = 'time'; time.name = 'time';
     const place = el('input'); place.name = 'place'; place.maxLength = 120; place.placeholder = 'Ж: 3-р хорооны танхим';
+    // Ирцийн байршлын хязгаар (заавал биш): координат + радиус
+    const geo = el('input'); geo.name = 'geo'; geo.inputMode = 'decimal'; geo.autocomplete = 'off'; geo.placeholder = 'Ж: 47.9184, 106.9177';
+    const rad = el('select'); rad.name = 'geor'; [[100, '100 м'], [200, '200 м'], [500, '500 м'], [1000, '1 км'], [3000, '3 км']].forEach(([v, t]) => { const o = el('option', null, t); o.value = String(v); if (v === 200) o.selected = true; rad.append(o); });
+    const here = el('button', 'ub-mdlg-btn ann-here', 'Миний байршил'); here.type = 'button';
+    here.addEventListener('click', () => {
+      if (!navigator.geolocation) { setMsg('Энэ хөтөч байршил тодорхойлох боломжгүй.', 'err'); return; }
+      here.disabled = true; here.textContent = 'Тодорхойлж байна…';
+      navigator.geolocation.getCurrentPosition((p) => { geo.value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; here.disabled = false; here.textContent = 'Миний байршил'; },
+        () => { setMsg('Байршил тодорхойлж чадсангүй. Google Maps-аас координатаа хуулж оруулна уу.', 'err'); here.disabled = false; here.textContent = 'Миний байршил'; }, { enableHighAccuracy: true, timeout: 15000 });
+    });
+    const geoRow = el('div', 'ann-georow'); geoRow.append(geo, rad, here);
+    const geoField = field('Ирцийн байршил (заавал биш)', geoRow, 'is-wide');
+    geoField.append(el('small', 'ann-geohint', 'Оруулбал гишүүд энэ цэгээс сонгосон зайн дотор байж л ирцээ бүртгүүлнэ. Google Maps дээр газар дээр баруун товч дараад гарах координатыг хуулж болно.'));
     const body = el('textarea'); body.name = 'body'; body.maxLength = 2000; body.required = true; body.placeholder = 'Зарлалын агуулга…';
     const len = el('span', 'ann-len', '0 / 2000');
     body.addEventListener('input', () => { len.textContent = `${body.value.length} / 2000`; });
@@ -33,7 +46,7 @@
     bar.append(msg, reset, submit);
     const fh = el('div', 'ann-formhead');
     fh.append(el('h2', 'adm-h2', 'Шинэ зарлал'), el('p', 'adm-note', 'Нийтэлмэгц гишүүдийн дашбоардын хамгийн дээд хэсэгт, урилгаар бүртгүүлэгчдийн /me хуудасны эхэнд харагдана. Хамгийн сүүлд нийтэлсэн нь томоор, хамгийн эхэнд гарна.'));
-    form.append(fh, field('Гарчиг *', title, 'is-wide'), field('Огноо (ирц бүртгэх өдөр)', date), field('Цаг', time), field('Байршил', place, 'is-place'), bodyField, bar);
+    form.append(fh, field('Гарчиг *', title, 'is-wide'), field('Огноо (ирц бүртгэх өдөр)', date), field('Цаг', time), field('Байршил', place, 'is-place'), geoField, bodyField, bar);
     reset.addEventListener('click', () => clearForm());
     form.addEventListener('submit', (e) => { e.preventDefault(); save(); });
     const list = el('div', 'ann-adminlist');
@@ -56,6 +69,7 @@
     editing = a.id;
     const f = $('.ann-form');
     f.elements.title.value = a.title || ''; f.elements.date.value = a.date || ''; f.elements.time.value = a.time || ''; f.elements.place.value = a.place || ''; f.elements.body.value = a.body || '';
+    f.elements.geo.value = a.geo ? `${a.geo.lat}, ${a.geo.lng}` : ''; f.elements.geor.value = String(a.geo && [100, 200, 500, 1000, 3000].includes(a.geo.r) ? a.geo.r : 200);
     $('.ann-len').textContent = `${f.elements.body.value.length} / 2000`;
     $('.ann-formbar .is-brand').textContent = 'Хадгалах';
     $('.ann-formbar .ub-mdlg-btn:not(.is-brand)').textContent = 'Засварыг цуцлах';
@@ -77,6 +91,12 @@
     const p = { action: editing ? 'update' : 'create', id: editing || undefined, title: f.elements.title.value.trim(), body: f.elements.body.value.trim(), date: f.elements.date.value, time: f.elements.time.value, place: f.elements.place.value.trim() };
     if (!p.title) { setMsg(ERR.title_required, 'err'); f.elements.title.focus(); return; }
     if (!p.body) { setMsg(ERR.body_required, 'err'); f.elements.body.focus(); return; }
+    const gs = f.elements.geo.value.trim();
+    if (gs) {
+      const m = /(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)/.exec(gs);
+      if (!m || Math.abs(Number(m[1])) > 90 || Math.abs(Number(m[2])) > 180) { setMsg('Координат буруу байна. Ж: 47.9184, 106.9177', 'err'); f.elements.geo.focus(); return; }
+      p.geo = { lat: Number(m[1]), lng: Number(m[2]), r: Number(f.elements.geor.value) };
+    } else p.geo = null;
     const btn = $('.ann-formbar .is-brand'); btn.disabled = true;
     try {
       await post(p);

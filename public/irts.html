@@ -14,8 +14,8 @@
   <meta name="theme-color" content="#E3262C">
   <link rel="stylesheet" href="/css/tokens.css?v=20261229-5">
   <link rel="stylesheet" href="/css/me.css?v=20261120-25">
-  <link rel="stylesheet" href="/css/irts.css?v=20261120-25">
-  <script src="/js/irts.js?v=20261120-25" defer></script>
+  <link rel="stylesheet" href="/css/irts.css?v=20261231-1">
+  <script src="/js/irts.js?v=20261231-1" defer></script>
 </head>
 <body>
   <main class="me irts">
@@ -35,8 +35,20 @@
           <h2 class="ir-h"><span>1</span>Үйл ажиллагаа сонгох</h2>
           <div class="ir-events" id="ir-events" role="radiogroup" aria-label="Үйл ажиллагаа"></div>
         </li>
+        <li class="ir-step" id="ir-s2" hidden>
+          <h2 class="ir-h"><span>2</span>Байршил</h2>
+          <p class="ir-hint" id="ir-loc-hint">Утасныхаа байршлаар тухайн газарт байгаагаа баталгаажуулна.</p>
+          <div class="ir-loc" id="ir-loc">
+            <span class="ir-loc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
+            <div class="ir-loc-tx"><b id="ir-loc-t">Байршил тодорхойлоогүй</b><small id="ir-loc-s">«Байршил тодорхойлох» товчийг дарна уу</small></div>
+          </div>
+          <div class="ir-camrow">
+            <button type="button" class="me-btn is-brand" id="ir-locbtn">Байршил тодорхойлох</button>
+            <a class="me-btn" id="ir-locmap" target="_blank" rel="noopener noreferrer" hidden>Газрын зураг дээр харах</a>
+          </div>
+        </li>
         <li class="ir-step" id="ir-s3">
-          <h2 class="ir-h"><span>2</span>Зураг</h2>
+          <h2 class="ir-h"><span id="ir-s3n">3</span>Зураг</h2>
           <p class="ir-hint">Өөрийгөө тухайн газарт байгаагаар нь камераар зургаа авна. Өмнө нь авсан зураг ашиглах боломжгүй.</p>
           <div class="ir-cam" id="ir-cam">
             <video id="ir-video" playsinline muted hidden></video>

@@ -1,7 +1,8 @@
 /*
  * /api/announcements — үйл ажиллагааны зарлал.
  *   GET                                   → {items:[…]} (дашбоардын админ ЭСВЭЛ «Гишүүнээр нэвтрэх» сешнтэй хүн)
- *   POST {action:'create', title, body, date?, time?, place?}   — зөвхөн админ
+ *   POST {action:'create', title, body, date?, time?, place?, geo?:{lat,lng,r}}   — зөвхөн админ
+ *        geo — ирцийн байршлын хязгаар: гишүүн тэр цэгээс r метр дотор байж ирцээ бүртгүүлнэ
  *   POST {action:'update', id, title, body, date?, time?, place?} — зөвхөн админ
  *   POST {action:'delete', id}                                   — зөвхөн админ
  * Хадгалалт: Upstash Redis-ийн нэг hash (ubann:v1), зарлал бүр MEMBERS_KEY-ээр шифрлэгдэнэ.
@@ -19,11 +20,12 @@ const LIM = { title: 120, body: 2000, place: 120 };
 const clean = (v, n) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, n);
 const okDate = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) ? v : '');
 const okTime = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '');
+const { cleanGeo } = require('./_lib/geo');
 const okId = (v) => (/^[a-f0-9]{16}$/.test(String(v || '')) ? String(v) : '');
 
 function fields(b) {
   const f = { title: clean(b.title, LIM.title), body: clean(b.body, LIM.body), place: clean(b.place, LIM.place),
-    date: okDate(String(b.date || '')), time: okTime(String(b.time || '')) };
+    date: okDate(String(b.date || '')), time: okTime(String(b.time || '')), geo: cleanGeo(b.geo) };
   if (!f.title) return { error: 'title_required' };
   if (!f.body) return { error: 'body_required' };
   return { f };
@@ -37,7 +39,7 @@ module.exports = async function handler(req, res) {
     if (!admin && !(await G.memberUser(req))) return G.deny(req, res);
     if (!storeConfigured()) return send(res, 200, { items: [], storage: false });
     try {
-      const items = (await all()).map(({ id, title, body, date, time, place, t, u }) => ({ id, title, body, date, time, place, t, u: u || null }));
+      const items = (await all()).map(({ id, title, body, date, time, place, geo, t, u }) => ({ id, title, body, date, time, place, t, u: u || null, ...(admin ? { geo: geo || null } : {}) }));
       return send(res, 200, { items, storage: true });
     } catch (e) { return send(res, 502, { error: 'store_error' }); }
   }

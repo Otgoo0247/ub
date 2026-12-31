@@ -129,3 +129,6 @@
 .cred-gen:disabled{opacity:.5;cursor:default}
 .adm-fb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:5px;background:#1877F2;color:#fff !important;font:800 12px/1 system-ui,sans-serif;text-decoration:none;vertical-align:1px}
 .adm-fb:hover{filter:brightness(1.1)}
+.att-dist{margin:0;font-size:12.5px;font-weight:700;color:#15803D}
+.att-dist.is-warn{color:#B45309}
+.att-dist.is-none{color:var(--color-fg-muted);font-weight:600}

@@ -42,3 +42,21 @@
 .umm-attr{position:absolute;right:4px;bottom:3px;font-size:9px;color:#555;background:rgba(255,255,255,.75);padding:0 4px;border-radius:4px}
 .ir-diag{font-size:11px;color:var(--color-fg-muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .ir-loc .me-btn{align-self:flex-start}
+
+/* Байршил */
+.ir-loc{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:color-mix(in oklab,var(--color-fg) 4%,var(--color-panel));border:1px solid var(--color-border-line);margin-bottom:10px}
+.ir-loc-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:color-mix(in oklab,var(--color-fg) 8%,transparent);color:var(--color-fg-muted)}
+.ir-loc-ic svg{width:22px;height:22px}
+.ir-loc-tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ir-loc-tx b{font-size:14.5px;font-weight:800}
+.ir-loc-tx small{font-size:12.5px;color:var(--color-fg-muted);line-height:1.4}
+.ir-loc.is-ok{background:color-mix(in oklab,#1C8A4B 7%,var(--color-panel));border-color:color-mix(in oklab,#1C8A4B 35%,transparent)}
+.ir-loc.is-ok .ir-loc-ic{background:#1C8A4B;color:#fff}
+.ir-loc.is-bad{background:color-mix(in oklab,var(--series-1) 6%,var(--color-panel));border-color:color-mix(in oklab,var(--series-1) 40%,transparent)}
+.ir-loc.is-bad .ir-loc-ic{background:var(--series-1);color:#fff}
+.ir-loc.is-warn{background:#FFF8E6;border-color:#F1D48A}
+.ir-loc.is-warn .ir-loc-ic{background:#F5B70A;color:#5C3D00}
+.ir-loc.is-busy .ir-loc-ic svg{animation:ir-pulse 1s ease-in-out infinite}
+@keyframes ir-pulse{50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.ir-loc.is-busy .ir-loc-ic svg{animation:none}}
+.ir-step[hidden]{display:none}

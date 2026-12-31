@@ -2,6 +2,7 @@
  * /api/settings — сайтын тохиргоо (зөвхөн админ). Одоогоор: Facebook группын холбоос.
  *   GET                                        → { fbUrl, fbText }
  *   POST {action:'set', fbUrl, fbText}         — хадгална (fbUrl хоосон бол устгана)
+ *   POST {action:'att_loc', mode:'off'|'ask'|'require', geo?:{lat,lng,r}|null} — ирцийн байршлын горим, ерөнхий ирцийн газар
  *   POST {action:'photo_days', days}           — ирцийн зургийг хэдэн хоног хадгалах (0 = хугацаагүй, 30/60/90/180/365)
  * Гишүүдэд /api/me-ээр (урилгаар бүртгүүлэгчдийн /me хуудсанд) хүрнэ.
  */
@@ -26,6 +27,15 @@ module.exports = async function handler(req, res) {
     if (!G.sameOrigin(req)) return send(res, 403, { error: 'origin' });
     if (!/application\/json/i.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'json_only' });
     const b = await readJson(req);
+    if (b.action === 'att_loc') {
+      const { LOC_MODES, cleanGeo } = require('../_lib/geo');
+      if (!LOC_MODES.includes(b.mode)) return send(res, 400, { error: 'mode' });
+      const geo = b.geo ? cleanGeo(b.geo) : null;
+      if (b.geo && !geo) return send(res, 400, { error: 'geo' });
+      await pipeline([['HSET', CFG_KEY, 'locMode', b.mode, 'attGeo', JSON.stringify(geo)]]);
+      await G.audit(req, 'settings_att_loc', `${b.mode}${geo ? ` · ${geo.lat}, ${geo.lng} (${geo.r} м)` : ''}`);
+      return send(res, 200, { ok: true, locMode: b.mode, attGeo: geo });
+    }
     if (b.action === 'photo_days') {
       const d = Number(b.days);
       if (!PHOTO_DAYS.includes(d)) return send(res, 400, { error: 'days' });

@@ -138,7 +138,9 @@
       const loc = el('p', `att-loc${r.acc > 150 ? ' is-warn' : ''}`);
       const a = el('a', null, 'Газрын зураг ↗'); a.href = osm(r); a.target = '_blank'; a.rel = 'noopener noreferrer';
       loc.append(document.createTextNode(`±${int(Math.round(r.acc || 0))} м · `), a); body.append(loc);
-    }
+      // арга хэмжээний газраас зай (газар тогтоосон бол)
+      if (r.dist != null) body.append(el('p', `att-dist${r.geoR && r.dist > r.geoR ? ' is-warn' : ''}`, `📍 Газраас ${r.dist >= 1000 ? `${(r.dist / 1000).toFixed(1)} км` : `${int(r.dist)} м`}${r.geoR ? ` (хязгаар ${int(r.geoR)} м)` : ''}`));
+    } else if ('geoR' in r) body.append(el('p', 'att-dist is-none', 'Байршилгүй бүртгэсэн')); // шинэ хувилбараар, байршил өгөөгүй
     if (r.shot && Math.abs(Date.parse(r.t) - Date.parse(r.shot)) > 15 * 60000) body.append(el('p', 'att-flag', `⚠ Зураг ${stamp(r.shot)}-д авсан`));
     const del = el('button', 'att-del', 'Устгах'); del.type = 'button';
     del.addEventListener('click', async () => {
@@ -164,9 +166,10 @@
   function exportAtt(all) {
     if (!window.UBXlsx) { alert('Хуудсыг Ctrl+F5-аар шинэчилнэ үү.'); return; }
     const list = (all === true ? att.items : attFiltered()).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
-    const HEAD = ['№', 'Огноо', 'Цаг', 'Үйл ажиллагаа', 'Нэр', 'Төрөл', 'Код', 'Хороо/хаяг', 'Зураг авсан'];
-    const WIDTH = [5, 12, 8, 30, 26, 12, 14, 26, 17];
-    const rows = list.map((r, i) => [i + 1, r.date, hm(r.t), r.eventTitle, r.name, r.kind === 'member' ? 'Намын гишүүн' : 'Бүртгүүлэгч', r.code, r.place, r.shot ? stamp(r.shot) : '']);
+    const HEAD = ['№', 'Огноо', 'Цаг', 'Үйл ажиллагаа', 'Нэр', 'Төрөл', 'Код', 'Хороо/хаяг', 'Зураг авсан', 'Өргөрөг', 'Уртраг', 'Нарийвчлал (м)', 'Газраас зай (м)'];
+    const WIDTH = [5, 12, 8, 30, 26, 12, 14, 26, 17, 11, 11, 12, 13];
+    const rows = list.map((r, i) => [i + 1, r.date, hm(r.t), r.eventTitle, r.name, r.kind === 'member' ? 'Намын гишүүн' : 'Бүртгүүлэгч', r.code, r.place, r.shot ? stamp(r.shot) : '',
+      r.lat != null ? r.lat : '', r.lng != null ? r.lng : '', r.acc != null ? Math.round(r.acc) : '', r.dist != null ? r.dist : '']);
     window.UBXlsx.download(`irts_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Ирц', HEAD, rows, WIDTH);
   }
   $('att-ev').addEventListener('change', (e) => { att.ev = e.target.value; renderAtt(); });

@@ -24,6 +24,7 @@ const { listAnnouncements, todayUB } = require('./_lib/ann');
 const { readGroup } = require('./_lib/settings');
 const { scopeOf } = require('./_lib/regions');
 const { regionIndex, regionOfCode } = require('./_lib/scope');
+const { distM, LOC_DEFAULT } = require('./_lib/geo');
 
 const K = { meta: 'ubatt:v1:meta', ph: 'ubatt:v1:ph:', done: 'ubatt:v1:done:' };
 const MAX_PHOTO = 350 * 1024; // тайлсан JPEG-ийн дээд хэмжээ
@@ -43,16 +44,19 @@ async function todaysEvents() {
   // Өнөөдрийн огноотой зарлал, эсвэл огноогүй ч өнөөдөр нийтэлсэн зарлал
   const anns = (await listAnnouncements()).filter((a) => a.date === today || (!a.date && a.t && new Date(Date.parse(a.t) + 8 * 3600000).toISOString().slice(0, 10) === today))
     .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
-  return { today, events: [...anns.map((a) => ({ id: a.id, key: `a:${a.id}`, title: a.title, time: a.time || '', place: a.place || '' })),
-    { id: 'general', key: `g:${today}`, title: 'Ерөнхий ирц', time: '', place: '', general: true }] };
+  let cfg = { locMode: LOC_DEFAULT, attGeo: null };
+  try { cfg = await readGroup(); } catch (e) { /* анхны утга */ }
+  const off = cfg.locMode === 'off';
+  return { today, locMode: cfg.locMode, events: [...anns.map((a) => ({ id: a.id, key: `a:${a.id}`, title: a.title, time: a.time || '', place: a.place || '', geo: off ? null : a.geo || null })),
+    { id: 'general', key: `g:${today}`, title: 'Ерөнхий ирц', time: '', place: '', general: true, geo: off ? null : cfg.attGeo || null }] };
 }
 
 async function mine(req, res, c) {
-  const { today, events } = await todaysEvents();
+  const { today, events, locMode } = await todaysEvents();
   const got = await pipeline(events.map((e) => ['GET', `${K.done}${e.key}:${c}`]));
   const done = {};
   events.forEach((e, i) => { if (got[i]) done[e.id] = got[i]; });
-  return send(res, 200, { today, events: events.map(({ key, ...e }) => e), done });
+  return send(res, 200, { today, locMode, events: events.map(({ key, ...e }) => e), done });
 }
 
 async function checkin(req, res, c) {
@@ -65,9 +69,20 @@ async function checkin(req, res, c) {
   const buf = Buffer.from(m[1], 'base64');
   if (buf.length < 2000 || buf.length > MAX_PHOTO || buf[0] !== 0xFF || buf[1] !== 0xD8) return send(res, 400, { error: 'photo_invalid' });
 
-  const { today, events } = await todaysEvents();
+  const { today, events, locMode } = await todaysEvents();
   const ev = events.find((e) => e.id === String(b.event || ''));
   if (!ev) return send(res, 400, { error: 'event' });
+  // Байршил: арга хэмжээнд газар тогтоосон бол тэр радиус дотор байх ёстой; «заавал» горимд байршилгүй бол хүлээж авахгүй
+  let dist = null;
+  if (locMode === 'off') { /* байршил хадгалахгүй */ }
+  else if (ev.geo) {
+    if (!hasLoc) return send(res, 400, { error: 'location_required' });
+    if (acc != null && acc > 1500) return send(res, 400, { error: 'location_inaccurate', acc: Math.round(acc) });
+    dist = Math.round(distM(ev.geo, { lat, lng }));
+    const slack = Math.min(acc || 0, 150); // GPS-ийн алдааг тодорхой хэмжээгээр уучилна
+    if (dist > ev.geo.r + slack) return send(res, 403, { error: 'too_far', dist, r: ev.geo.r });
+  } else if (locMode === 'require' && !hasLoc) return send(res, 400, { error: 'location_required' });
+  const keepLoc = locMode !== 'off' && hasLoc;
   const p = await findByCode(c).catch(() => null);
   if (!p) return send(res, 401, { error: 'login_required' });
 
@@ -79,7 +94,7 @@ async function checkin(req, res, c) {
   if (ok !== 'OK') return send(res, 409, { error: 'already', at: (await pipeline([['GET', doneKey]]))[0] });
 
   const shot = typeof b.shotAt === 'string' && !Number.isNaN(Date.parse(b.shotAt)) ? new Date(b.shotAt).toISOString() : null;
-  const rec = { t, shot, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, acc: hasLoc ? acc : null, code: fmtInvite(c), name: fullName(p), kind: p.kind, place: placeOf(p),
+  const rec = { t, shot, lat: keepLoc ? lat : null, lng: keepLoc ? lng : null, acc: keepLoc ? Math.round(acc || 0) : null, dist, geoR: ev.geo ? ev.geo.r : null, code: fmtInvite(c), name: fullName(p), kind: p.kind, place: placeOf(p),
     event: ev.id, eventTitle: ev.title, eventTime: ev.time, eventPlace: ev.place, date: today, doneKey, size: buf.length,
     ua: String(req.headers['user-agent'] || '').slice(0, 160) };
   try {
@@ -88,7 +103,7 @@ async function checkin(req, res, c) {
     await pipeline([['DEL', doneKey]]).catch(() => {});
     throw e;
   }
-  return send(res, 200, { ok: true, id, t, event: ev.title });
+  return send(res, 200, { ok: true, id, t, event: ev.title, dist });
 }
 
 /* Хадгалах хугацаа хэтэрсэн зургийг устгана (бичлэг үлдэнэ, photoGone тэмдэглэнэ). Нэг дуудлагад 300 хүртэл. */

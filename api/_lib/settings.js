@@ -31,14 +31,16 @@ function cleanFbProfile(raw) {
   return u.toString().slice(0, 300);
 }
 
+const { LOC_MODES, LOC_DEFAULT, cleanGeo } = require('./geo');
 const PHOTO_DAYS = [0, 30, 60, 90, 180, 365]; // 0 — хугацаагүй хадгална
 const PHOTO_DEFAULT = 90;
 async function readGroup() {
-  if (!storeConfigured()) return { fbUrl: '', fbText: '', photoDays: PHOTO_DEFAULT };
-  const [vals] = await pipeline([['HMGET', CFG_KEY, 'fbUrl', 'fbText', 'photoDays']]);
-  const [fbUrl, fbText, pd] = vals || [];
+  if (!storeConfigured()) return { fbUrl: '', fbText: '', photoDays: PHOTO_DEFAULT, locMode: LOC_DEFAULT, attGeo: null };
+  const [vals] = await pipeline([['HMGET', CFG_KEY, 'fbUrl', 'fbText', 'photoDays', 'locMode', 'attGeo']]);
+  const [fbUrl, fbText, pd, lm, ag] = vals || [];
+  let attGeo = null; try { attGeo = cleanGeo(JSON.parse(ag || 'null')); } catch (e) { attGeo = null; }
   const photoDays = pd == null || pd === '' || !PHOTO_DAYS.includes(Number(pd)) ? PHOTO_DEFAULT : Number(pd);
-  return { fbUrl: cleanFbUrl(fbUrl) || '', fbText: fbText || '', photoDays };
+  return { fbUrl: cleanFbUrl(fbUrl) || '', fbText: fbText || '', photoDays, locMode: LOC_MODES.includes(lm) ? lm : LOC_DEFAULT, attGeo };
 }
 
 module.exports = { CFG_KEY, cleanFbUrl, cleanFbProfile, readGroup, PHOTO_DAYS, PHOTO_DEFAULT };
