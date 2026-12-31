@@ -88,12 +88,22 @@
 /* ---------- Шинэ жилийн горим (login-bg.js → html.is-ny): цагаан суурь дээр салют, цас, гирлянд ---------- */
 html.is-ny{color-scheme:light;--color-bg:#F6F4F3;--color-panel:#FFFFFF;--color-fg:#1A1416;--color-fg-muted:#6B5F62;--color-border-line:#ECE4E2;--series-1:#E3262C;--ub-brand-soft:#FDECEC}
 html.is-ny body{background:#FFFFFF;color:var(--color-fg)}
-html.is-ny .lg-bg~.lg .lg-card{background:rgba(255,255,255,.82);border:1px solid rgba(222,160,30,.35);box-shadow:0 1px 2px rgba(60,30,20,.05),0 30px 70px -20px rgba(160,60,40,.22),0 0 0 6px rgba(255,236,190,.35)}
+html.is-ny .lg-bg~.lg .lg-card{background:rgba(255,255,255,.9);border:1px solid #EFE7E4;box-shadow:0 1px 2px rgba(60,30,20,.04),0 24px 60px -24px rgba(120,50,40,.22)}
 html.is-ny .lg-title span{background:linear-gradient(100deg,#E3262C 0%,#D99A12 60%,#E3262C 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-html.is-ny .lg-logo{box-shadow:0 0 0 3px #F2D38A,0 12px 34px rgba(222,160,30,.28)}
+
 .lg-ny{display:flex;width:fit-content;align-items:center;gap:10px;margin:0 0 18px;padding:7px 16px 7px 12px;border-radius:999px;background:linear-gradient(100deg,#FFF5DC,#FDECEC);border:1px solid #F0CF85;color:#7A4E00;font-size:14px;font-weight:750;letter-spacing:.01em}
 .lg-ny::before{content:"";width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23DEA01E'%3E%3Cpath d='M12 1.5l2.2 6.3 6.3 2.2-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-2.2zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z'/%3E%3C/svg%3E") center/contain no-repeat}
 .lg-ny b{font-weight:900;color:#E3262C;font-variant-numeric:tabular-nums}
 .lg-intro .lg-ny+.lg-pill{margin-top:0}
 @media (prefers-reduced-motion:no-preference){ .lg-ny::before{animation:lg-ny-tw 2.4s ease-in-out infinite} }
 @keyframes lg-ny-tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.18) rotate(12deg)}}
+/* Шинэ он хүртэлх тоолуур — энгийн, нэг мөр */
+.lg-cd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:-4px 0 24px}
+.lg-cd-l{font-size:14px;font-weight:600;color:var(--color-fg-muted)}
+.lg-cd-c{display:inline-flex;align-items:baseline;gap:3px}
+.lg-cd-c[hidden]{display:none}
+.lg-cd-c b{font-size:24px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums;color:var(--color-fg);letter-spacing:-.02em}
+.lg-cd-c small{font-size:12.5px;font-weight:600;color:var(--color-fg-muted)}
+.lg-cd-c:last-child b{color:var(--series-1)}
+.lg-cd.is-done{margin-top:0}
+.lg-cd.is-done b{font-size:17px;font-weight:850;background:linear-gradient(100deg,#E3262C,#D99A12);-webkit-background-clip:text;background-clip:text;color:transparent}

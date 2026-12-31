@@ -1,8 +1,8 @@
-/* Нэвтрэх, урилгын хуудасны арын хөдөлгөөнт дүрс — «Улаан туяа»; 12/10–1/20 хооронд «Шинэ жил» (цагаан суурь дээр салют, цас, гирлянд).
- * Зөөлөн цайвар дэвсгэр дээр SDS-ийн улаан өнгийн том, бүдэг туяа (aurora) аажмаар хөвнө.
- * Түүн дээгүүр логоны гурвалжингаас санаа авсан шилэн гурвалжингууд дээш хөвж, удаан эргэнэ.
- * Нарийн цэгэн тор хулганы ойролцоо улаавтар гэрэлтэнэ; гурвалжингууд хулганаар бага зэрэг шилжинэ (parallax).
- * Хөдөлгөөн багасгах тохиргоотой төхөөрөмжид нэг удаа зогсонги зурна. Таб далд үед зогсоно. */
+/* Нэвтрэх, урилгын хуудасны арын дүрс — «Гурвалжин долгион».
+ * Цагаан суурь. Нэвтрэх картын ард SDS логоны гурвалжингаас санаа авсан том, зөөлөн улаан гурвалжин аажмаар амьсгалж,
+ * түүнээс нимгэн гурвалжин долгионууд гадагш тарж бүдгэрнэ. Хулганаар гурвалжин бага зэрэг хазайна.
+ * Хөдөлгөөн багасгах тохиргоотой төхөөрөмжид нэг удаа зогсонги зурна. Таб далд үед зогсоно.
+ * ?ny=1 — шинэ жилийн загвар (салют, «2027», тоолуур). */
 (() => {
   const cv = document.querySelector('.lg-bg');
   if (!cv || !cv.getContext) return;
@@ -11,7 +11,8 @@
   const ubNow = new Date(Date.now() + 8 * 3600000);
   const mon = ubNow.getUTCMonth() + 1, day = ubNow.getUTCDate();
   const season = (mon === 12 && day >= 10) || (mon === 1 && day <= 20);
-  const NY = nyParam === '1' || (nyParam !== '0' && season);
+  const NY = nyParam === '1'; // шинэ жилийн загвар одоо зөвхөн ?ny=1-ээр (автоматаар асахгүй)
+  void season;
   if (NY) { runNY(); return; }
 
   function runNY() {
@@ -25,6 +26,28 @@
       g.append(document.createTextNode('Шинэ оны мэнд хүргэе! '), b);
       const pill = document.querySelector('.lg-intro .lg-pill');
       (pill || title).before(g);
+      // Шинэ он хүртэлх тоолуур (Улаанбаатарын цагаар шөнө дунд)
+      const target = Date.UTC(year, 0, 1) - 8 * 3600000;
+      if (target > Date.now() && target - Date.now() < 40 * 86400000) {
+        const cd = document.createElement('div'); cd.className = 'lg-cd'; cd.setAttribute('role', 'timer');
+        const lab = document.createElement('span'); lab.className = 'lg-cd-l'; lab.textContent = 'Шинэ он хүртэл';
+        const cells = [['өдөр'], ['цаг'], ['мин'], ['сек']].map(([u]) => { const c = document.createElement('span'); c.className = 'lg-cd-c'; const b2 = document.createElement('b'); const sm = document.createElement('small'); sm.textContent = u; c.append(b2, sm); return { c, b: b2 }; });
+        cd.append(lab, ...cells.map((x) => x.c));
+        g.after(cd);
+        const tick = () => {
+          const ms = target - Date.now();
+          if (ms <= 0) {
+            cd.className = 'lg-cd is-done'; cd.replaceChildren(Object.assign(document.createElement('b'), { textContent: `${year} он гарлаа! Шинэ оны мэнд хүргэе!` }));
+            window.dispatchEvent(new Event('ub:newyear')); return;
+          }
+          const sec = Math.floor(ms / 1000), v = [Math.floor(sec / 86400), Math.floor(sec / 3600) % 24, Math.floor(sec / 60) % 60, sec % 60];
+          cells.forEach((x, i) => { x.b.textContent = i ? String(v[i]).padStart(2, '0') : String(v[i]); });
+          cells[0].c.hidden = v[0] === 0; // сүүлийн өдөр «0 өдөр» харуулахгүй
+          cd.setAttribute('aria-label', `Шинэ он хүртэл ${v[0]} өдөр ${v[1]} цаг ${v[2]} минут`);
+          setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+        };
+        tick();
+      }
     }
     const ctx = cv.getContext('2d');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,6 +56,7 @@
     const COLORS = [GOLD, RED, ROSE, DEEP, RED];
     let W = 0, H = 0, dpr = 1, raf = 0, last = 0, nextFw = 0;
     let stars = [], snow = [], sparks = [], rockets = [], bulbs = [], tris = [], mouseSparks = [], flashes = [];
+    let num = [], numBox = null, nextBoom = 0, party = 0; const mouse = { x: -1e4, y: -1e4 };
     let seed = 20270101;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -44,11 +68,12 @@
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const area = W * H;
-      stars = Array.from({ length: Math.round(Math.min(60, area / 30000)) }, () => ({ x: rnd() * W, y: rnd() * H * 0.75, r: 0.4 + rnd() * 1.2, ph: rnd() * 6.28, sp: 0.6 + rnd() * 1.8 }));
-      snow = Array.from({ length: Math.round(Math.min(170, area / 9500)) }, () => { const z = rnd(); return { x: rnd() * W, y: rnd() * H, z, r: 0.8 + z * z * 3.2, vy: 14 + z * 46, sw: 10 + rnd() * 26, ph: rnd() * 6.28 }; });
-      // Гирлянд: дээд захаар 2–3 унжсан утас
+      stars = []; // энгийн загвар: гялбаагүй
+      void Array.from({ length: 0 }, () => ({ x: rnd() * W, y: rnd() * H * 0.75, r: 0.4 + rnd() * 1.2, ph: rnd() * 6.28, sp: 0.6 + rnd() * 1.8 }));
+      snow = Array.from({ length: 0 }, () => { const z = rnd(); return { x: rnd() * W, y: rnd() * H, z, r: 0.8 + z * 1.6, vy: 14 + z * 46, sw: 10 + rnd() * 26, ph: rnd() * 6.28 }; });
+      // Гирлянд энгийн загварт ашиглахгүй (bulbs хоосон)
       bulbs = [];
-      const spans = W < 700 ? 2 : 3, sag = Math.min(70, H * 0.08);
+      const spans = 0, sag = Math.min(70, H * 0.08);
       for (let s = 0; s < spans; s += 1) {
         const x0 = (W / spans) * s, x1 = (W / spans) * (s + 1);
         const n = Math.max(6, Math.round((x1 - x0) / 46));
@@ -57,8 +82,51 @@
           bulbs.push({ x, y, c: [RED, GOLD, ROSE, [46, 140, 90]][(i + s) % 4], ph: rnd() * 6.28, sp: 1.2 + rnd() * 1.6, span: s, u });
         }
       }
-      tris = Array.from({ length: W < 700 ? 5 : 9 }, () => { const z = 0.3 + rnd() * 0.7; return { x: rnd() * W, y: rnd() * H, z, s: 12 + z * 60, a: rnd() * 6.28, va: (rnd() - 0.5) * 0.25, vy: 5 + z * 9 }; });
+      tris = Array.from({ length: 0 }, () => { const z = 0.3 + rnd() * 0.7; return { x: rnd() * W, y: rnd() * H, z, s: 12 + z * 60, a: rnd() * 6.28, va: (rnd() - 0.5) * 0.25, vy: 5 + z * 9 }; });
       sparks = []; rockets = []; mouseSparks = []; flashes = [];
+      buildNum();
+    }
+
+    /* «2027» — бөөмсөөс бүтсэн тоо. Гарчгийн доор (зай байвал), эс бөгөөс дээр; жижиг дэлгэцэнд гарахгүй. */
+    function placeNum() {
+      if (W < 820) return null;
+      const intro = document.querySelector('.lg-intro'); if (!intro) return null;
+      const r = intro.getBoundingClientRect(), w = Math.min(r.width, 560);
+      const below = H - r.bottom - 28, above = r.top - 84;
+      if (below >= 120) { const h = Math.min(below - 8, 210); return { x: r.left, y: r.bottom + 22, w, h }; }
+      if (above >= 120) { const h = Math.min(above - 10, 210); return { x: r.left, y: r.top - h - 14, w, h }; }
+      return null;
+    }
+    /* «2027» — нимгэн хүрээтэй, бүдэг өнгөтэй том тоо; дээгүүр нь зөөлөн гэрэл аажмаар гулсана. */
+    let numT = null, numAt = 0;
+    function buildNum() {
+      num = []; numT = null; numBox = placeNum(); if (!numBox) return;
+      const { w, h } = numBox, fam = getComputedStyle(document.body).fontFamily || 'sans-serif', txt = String(year);
+      let fs = h * 1.12; ctx.font = `900 ${fs}px ${fam}`;
+      const mw = ctx.measureText(txt).width; if (mw > w) fs *= w / mw;
+      const font = `900 ${fs}px ${fam}`; ctx.font = font;
+      numT = { txt, font, x: numBox.x, y: numBox.y + h / 2 + fs * 0.04, w: ctx.measureText(txt).width, fs };
+      num = [1]; numAt = performance.now();
+    }
+    function boomNum() {
+      if (!numT) { burst(W * 0.15, H * 0.2); burst(W * 0.85, H * 0.2); return; }
+      for (let k = 0; k < 4; k += 1) burst(numT.x + numT.w * (0.12 + k * 0.25), numT.y - numT.fs * 0.1);
+    }
+    function drawNum(t) {
+      if (!numT) return;
+      const { txt, font, x, w, fs } = numT;
+      const k = Math.min(1, (performance.now() - numAt) / 1400), ease = 1 - Math.pow(1 - k, 3);
+      const y = numT.y + (1 - ease) * 18;
+      ctx.save(); ctx.globalAlpha = ease; ctx.font = font; ctx.textBaseline = 'middle';
+      const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, rgba(RED, 1)); g.addColorStop(1, rgba(GOLD, 1));
+      ctx.globalAlpha = ease * 0.07; ctx.fillStyle = g; ctx.fillText(txt, x, y);
+      ctx.globalAlpha = ease * 0.6; ctx.lineWidth = Math.max(1.2, fs / 140); ctx.strokeStyle = g; ctx.strokeText(txt, x, y);
+      // гулсах гэрэл
+      const sx = x + (((t * 0.12) % 1.5) - 0.25) * w, band = w * 0.22;
+      const sh = ctx.createLinearGradient(sx - band, 0, sx + band, 0);
+      sh.addColorStop(0, rgba(GOLD, 0)); sh.addColorStop(0.5, rgba(GOLD, 0.55)); sh.addColorStop(1, rgba(GOLD, 0));
+      ctx.globalAlpha = ease; ctx.fillStyle = sh; ctx.fillText(txt, x, y);
+      ctx.restore();
     }
 
     function burst(x, y) {
@@ -72,8 +140,8 @@
       if (sparks.length > 1800) sparks.splice(0, sparks.length - 1800);
     }
     function launch(tx, ty) {
-      const x = tx != null ? tx : W * (0.12 + rnd() * 0.76);
-      const y = ty != null ? ty : H * (0.12 + rnd() * 0.3);
+      const x = tx != null ? tx : W * (rnd() < 0.5 ? 0.06 + rnd() * 0.14 : 0.8 + rnd() * 0.14);
+      const y = ty != null ? ty : H * (0.1 + rnd() * 0.18);
       rockets.push({ x, y: H + 10, ty: y, vy: -(Math.sqrt(2 * 260 * (H + 10 - y))), c: GOLD });
     }
 
@@ -91,7 +159,7 @@
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
       // Зөөлөн туяа (улаан, алт)
-      [[0.84, 0.80, 0.50, RED, 0.10], [0.12, 0.96, 0.42, GOLD, 0.12], [0.55, 0.06, 0.36, ROSE, 0.06]].forEach(([cx, cy, r, c, a], i) => {
+      [[0.86, 0.85, 0.50, RED, 0.07], [0.08, 0.98, 0.40, GOLD, 0.08]].forEach(([cx, cy, r, c, a], i) => {
         const x = (cx + Math.sin(t * 0.04 + i) * 0.05) * W, y = (cy + Math.cos(t * 0.05 + i) * 0.04) * H, R = r * Math.max(W, H);
         const g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, rgba(c, a)); g.addColorStop(1, rgba(c, 0));
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -109,6 +177,7 @@
         p.y -= p.vy * dt; p.a += p.va * dt; if (p.y < -p.s * 2) { p.y = H + p.s * 2; p.x = rnd() * W; }
         tri(p.x, p.y, p.s, p.a); ctx.strokeStyle = rgba(p.z > 0.65 ? RED : GOLD, 0.18 + 0.25 * p.z); ctx.stroke();
       }
+      drawNum(t);
       // Пуужин, салют (цагаан дээр энгийн давхарлалт)
       for (let i = rockets.length - 1; i >= 0; i -= 1) {
         const r = rockets[i]; const py = r.y;
@@ -143,7 +212,7 @@
       for (const f of snow) {
         f.y += f.vy * dt; if (f.y > H + 10) { f.y = -10; f.x = rnd() * W; }
         const x = f.x + Math.sin(t * 0.6 + f.ph) * f.sw, a = 0.35 + f.z * 0.5;
-        if (f.r < 2.4) { ctx.fillStyle = rgba(SNOW, a); ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.28); ctx.fill(); continue; }
+        if (true) { ctx.fillStyle = rgba(SNOW, a); ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.28); ctx.fill(); continue; }
         const R = f.r * 2.2, rot = t * 0.3 + f.ph; ctx.strokeStyle = rgba(SNOW, a); ctx.lineWidth = 1.1; ctx.beginPath();
         for (let k = 0; k < 6; k += 1) { const q = rot + k * Math.PI / 3, cx = Math.cos(q), cy = Math.sin(q); ctx.moveTo(x, f.y); ctx.lineTo(x + cx * R, f.y + cy * R); const bx = x + cx * R * 0.55, by = f.y + cy * R * 0.55, q1 = q + 0.7, q2 = q - 0.7; ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(q1) * R * 0.32, by + Math.sin(q1) * R * 0.32); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(q2) * R * 0.32, by + Math.sin(q2) * R * 0.32); }
         ctx.stroke();
@@ -165,14 +234,16 @@
 
     function frame(now) {
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
-      if (now > nextFw) { launch(); if (rnd() < 0.35) setTimeout(() => launch(), 260); nextFw = now + (W < 700 ? 2600 + rnd() * 2000 : 1300 + rnd() * 1700); } // утсан дээр цөөн салют
+      // тоо өөрөө дэлбэрэхгүй (энгийн) — зөвхөн хулгана, шинэ он гарах мөчид
+      if (party && now < party && rnd() < 0.08) launch();
+      // салют зөвхөн шинэ он гарах мөчид (party)
       draw(now, dt);
       raf = requestAnimationFrame(frame);
     }
     function start() {
       cancelAnimationFrame(raf); last = 0;
       if (still.matches) { // хөдөлгөөнгүй: нэг зураг, хэдэн салют «хөлдсөн» байдлаар
-        burst(W * 0.25, H * 0.25); burst(W * 0.72, H * 0.18);
+        numAt = -1e6;
         for (let k = 0; k < 30; k += 1) draw(1000 + k * 16, 0.016);
         return;
       }
@@ -182,7 +253,8 @@
     window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); start(); }, 120); }, { passive: true });
     document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else start(); });
     window.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || still.matches || mouseSparks.length > 80) return;
+      if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; }
+      if (true) return; // энгийн загвар: хулганы очгүй
       mouseSparks.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.8) * 30, life: 0 });
     }, { passive: true });
     // Хоосон газар дарвал тэр цэгт салют
@@ -190,125 +262,79 @@
       if (still.matches || e.target.closest('.lg-card, a, button, input, select, textarea, label')) return;
       burst(e.clientX, e.clientY);
     });
+    document.addEventListener('pointerleave', () => { mouse.x = -1e4; mouse.y = -1e4; });
+    // Шинэ он гармагц 25 секунд салют, тоо дэлбэрнэ
+    window.addEventListener('ub:newyear', () => { party = performance.now() + 25000; boomNum(); });
     if (still.addEventListener) still.addEventListener('change', start);
-    build(); launch(W * 0.7, H * 0.2); start();
+    build(); start();
+    // Вэб фонт ачаалсны дараа тоог дахин бүтээнэ (өөр фонтоор зурагдахаас сэргийлнэ)
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { buildNum(); });
     requestAnimationFrame(() => cv.classList.add('is-on'));
   }
 
+  /* ---------- «Гурвалжин долгион» ---------- */
   const ctx = cv.getContext('2d');
-  const darkMq = window.matchMedia('(prefers-color-scheme: dark)'), still = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let W = 0, H = 0, dpr = 1, dark = false, raf = 0, t0 = performance.now();
-  let blobs = [], tris = [], dots = null, GAP = 28;
-  const mouse = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, px: 0, py: 0 };
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let W = 0, H = 0, dpr = 1, raf = 0, C = { x: 0, y: 0 }, S = 0, t0 = performance.now();
+  const m = { x: 0, y: 0, tx: 0, ty: 0 };
+  const RIPPLES = 6;
 
-  // Тогтмол санамсаргүй тоо — хуудас бүрт ижил хээ
-  let seed = 20261230;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-
-  const PAL = {
-    light: { base: '#FBF6F5', blobs: [[227, 38, 44, 0.20], [246, 120, 132, 0.20], [255, 186, 150, 0.18], [190, 24, 32, 0.10]], dot: 'rgba(120,60,62,0.13)', glass: [255, 255, 255], line: 0.34 },
-    dark: { base: '#161012', blobs: [[227, 38, 44, 0.26], [160, 30, 60, 0.22], [255, 120, 90, 0.10], [120, 16, 24, 0.24]], dot: 'rgba(255,220,220,0.07)', glass: [255, 255, 255], line: 0.4 },
-  };
-  const P = () => (dark ? PAL.dark : PAL.light);
-
-  function build() {
-    seed = 20261230;
-    dark = darkMq.matches;
+  function layout() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const big = Math.max(W, H);
-    // Туяа: голдуу баруун (картын ард) ба доод талд — зүүн талын гарчиг уншигдахуйц үлдэнэ
-    blobs = [
-      { cx: 0.78, cy: 0.30, ax: 0.10, ay: 0.12, sp: 0.050, r: 0.52, c: 0 },
-      { cx: 0.62, cy: 0.88, ax: 0.16, ay: 0.08, sp: 0.037, r: 0.48, c: 1 },
-      { cx: 0.10, cy: 0.95, ax: 0.10, ay: 0.06, sp: 0.043, r: 0.42, c: 2 },
-      { cx: 0.98, cy: 0.70, ax: 0.06, ay: 0.14, sp: 0.031, r: 0.40, c: 3 },
-      { cx: 0.20, cy: 0.02, ax: 0.12, ay: 0.05, sp: 0.027, r: 0.30, c: 1 },
-    ].map((b) => ({ ...b, ph: rnd() * Math.PI * 2, R: b.r * big }));
-    // Шилэн гурвалжингууд: гүн (z) их байх тусам том, тод, хулганаар илүү шилжинэ
-    const n = Math.round(Math.min(22, Math.max(10, (W * H) / 80000)));
-    tris = [];
-    for (let i = 0; i < n; i += 1) {
-      const z = 0.25 + rnd() * 0.75;
-      tris.push({ x: rnd() * W, y: rnd() * H, z, s: 14 + z * z * 120, a: rnd() * Math.PI * 2, va: (rnd() - 0.5) * 0.18, vy: 6 + z * 14, red: rnd() < 0.42, outline: rnd() < 0.3, ph: rnd() * 6.28 });
-    }
-    // Цэгэн тор — нэг удаа тусдаа зурагт
-    GAP = W < 700 ? 24 : 28;
-    dots = document.createElement('canvas');
-    dots.width = cv.width; dots.height = cv.height;
-    const d = dots.getContext('2d'); d.setTransform(dpr, 0, 0, dpr, 0, 0); d.fillStyle = P().dot;
-    for (let y = GAP / 2; y < H; y += GAP) for (let x = GAP / 2; x < W; x += GAP) { d.beginPath(); d.arc(x, y, 1, 0, Math.PI * 2); d.fill(); }
+    const card = document.querySelector('.lg-card');
+    const r = card ? card.getBoundingClientRect() : null;
+    if (W >= 900 && r && r.width) { C = { x: r.left + r.width / 2, y: r.top + r.height / 2 + 20 }; S = Math.max(W, H) * 0.36; }
+    else { C = { x: W * 0.72, y: H * 0.16 }; S = Math.max(W, H) * 0.32; }
   }
-
-  function tri(x, y, s, a) {
+  // Булан нь мөлгөр гурвалжин (оройгоороо дээш)
+  function tri(cx, cy, s, rot, round) {
+    const pts = [0, 1, 2].map((k) => { const a = rot - Math.PI / 2 + k * (Math.PI * 2 / 3); return [cx + Math.cos(a) * s, cy + Math.sin(a) * s]; });
     ctx.beginPath();
     for (let k = 0; k < 3; k += 1) {
-      const q = a + k * (Math.PI * 2 / 3) - Math.PI / 2;
-      const px = x + Math.cos(q) * s, py = y + Math.sin(q) * s;
-      if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      const p0 = pts[(k + 2) % 3], p1 = pts[k], p2 = pts[(k + 1) % 3];
+      const ax = p1[0] + (p0[0] - p1[0]) * round, ay = p1[1] + (p0[1] - p1[1]) * round;
+      const bx = p1[0] + (p2[0] - p1[0]) * round, by = p1[1] + (p2[1] - p1[1]) * round;
+      if (k === 0) ctx.moveTo(ax, ay); else ctx.lineTo(ax, ay);
+      ctx.quadraticCurveTo(p1[0], p1[1], bx, by);
     }
     ctx.closePath();
   }
-
-  let last = 0;
-  function frame(now) {
-    const t = (now - t0) / 1000, dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
-    const pal = P();
-    mouse.x += (mouse.tx - mouse.x) * 0.08; mouse.y += (mouse.ty - mouse.y) * 0.08;
-    const hasM = mouse.tx > -1e3;
-    mouse.px += ((hasM ? (mouse.tx / W - 0.5) : 0) - mouse.px) * 0.05; mouse.py += ((hasM ? (mouse.ty / H - 0.5) : 0) - mouse.py) * 0.05;
-
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = pal.base; ctx.fillRect(0, 0, W, H);
-    // Туяа
-    for (const b of blobs) {
-      const x = (b.cx + Math.sin(t * b.sp + b.ph) * b.ax) * W, y = (b.cy + Math.cos(t * b.sp * 1.3 + b.ph) * b.ay) * H;
-      const [r, g, bl, al] = pal.blobs[b.c];
-      const gr = ctx.createRadialGradient(x, y, 0, x, y, b.R);
-      gr.addColorStop(0, `rgba(${r},${g},${bl},${al})`); gr.addColorStop(0.55, `rgba(${r},${g},${bl},${al * 0.35})`); gr.addColorStop(1, `rgba(${r},${g},${bl},0)`);
-      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  function draw(t) {
+    m.x += (m.tx - m.x) * 0.05; m.y += (m.ty - m.y) * 0.05;
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+    // зөөлөн ягаан туяа
+    const wash = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, S * 1.9);
+    wash.addColorStop(0, 'rgba(227,38,44,0.07)'); wash.addColorStop(0.5, 'rgba(255,138,143,0.04)'); wash.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = wash; ctx.fillRect(0, 0, W, H);
+    const rot = Math.sin(t * 0.18) * 0.06 + m.x * 0.08, br = 1 + Math.sin(t * 0.5) * 0.015;
+    const cx = C.x + m.x * 14, cy = C.y + m.y * 10;
+    // долгион
+    for (let i = 0; i < RIPPLES; i += 1) {
+      const p = ((t * 0.05) + i / RIPPLES) % 1, sc = 1.05 + p * 1.15, a = Math.pow(1 - p, 2) * 0.28;
+      tri(cx, cy, S * sc, rot * (1 - p * 0.4), 0.06);
+      ctx.lineWidth = 1.2; ctx.strokeStyle = `rgba(227,38,44,${a})`; ctx.stroke();
     }
-    // Цэгэн тор + хулганы гэрэл
-    ctx.drawImage(dots, 0, 0, W, H);
-    if (hasM) {
-      const R = 170, x0 = Math.floor((mouse.x - R) / GAP), x1 = Math.ceil((mouse.x + R) / GAP), y0 = Math.floor((mouse.y - R) / GAP), y1 = Math.ceil((mouse.y + R) / GAP);
-      for (let gy = y0; gy <= y1; gy += 1) for (let gx = x0; gx <= x1; gx += 1) {
-        const x = gx * GAP + GAP / 2, y = gy * GAP + GAP / 2, dd = Math.hypot(x - mouse.x, y - mouse.y);
-        if (dd > R) continue;
-        const k = (1 - dd / R) ** 2;
-        ctx.fillStyle = `rgba(227,38,44,${0.55 * k})`; ctx.beginPath(); ctx.arc(x, y, 1 + 1.4 * k, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    // Шилэн гурвалжингууд
-    for (const p of tris) {
-      p.y -= p.vy * dt; p.a += p.va * dt;
-      if (p.y < -p.s * 1.5) { p.y = H + p.s * 1.5; p.x = rnd() * W; }
-      const x = p.x + Math.sin(t * 0.3 + p.ph) * 12 * p.z - mouse.px * 40 * p.z, y = p.y - mouse.py * 30 * p.z;
-      const s = p.s;
-      if (p.outline) {
-        tri(x, y, s, p.a);
-        ctx.lineWidth = 1 + p.z * 0.6; ctx.strokeStyle = `rgba(227,38,44,${pal.line * (0.45 + p.z * 0.55)})`; ctx.stroke();
-        continue;
-      }
-      tri(x, y, s, p.a);
-      const g = ctx.createLinearGradient(x - s, y - s, x + s, y + s);
-      if (p.red) { g.addColorStop(0, `rgba(227,38,44,${0.10 + 0.11 * p.z})`); g.addColorStop(1, 'rgba(227,38,44,0.02)'); }
-      else { const [r, gg, bb] = pal.glass; g.addColorStop(0, `rgba(${r},${gg},${bb},${dark ? 0.09 : 0.55 + 0.3 * p.z})`); g.addColorStop(1, `rgba(${r},${gg},${bb},${dark ? 0.01 : 0.05})`); }
-      ctx.fillStyle = g; ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = p.red ? `rgba(227,38,44,${0.18 + 0.2 * p.z})` : (dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.9)'); ctx.stroke();
-    }
-    if (!still.matches) raf = requestAnimationFrame(frame);
+    // гол гурвалжин
+    tri(cx, cy, S * br, rot, 0.08);
+    const g = ctx.createLinearGradient(cx - S, cy - S, cx + S, cy + S);
+    g.addColorStop(0, 'rgba(227,38,44,0.16)'); g.addColorStop(0.6, 'rgba(255,120,128,0.08)'); g.addColorStop(1, 'rgba(255,190,170,0.05)');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(227,38,44,0.22)'; ctx.stroke();
+    // жижиг тод гурвалжин — логоны өргөлт
+    tri(cx - S * 0.62, cy - S * 0.55, Math.max(7, S * 0.035), rot * 2, 0.15);
+    ctx.fillStyle = 'rgba(227,38,44,0.85)'; ctx.fill();
   }
-
-  function start() { cancelAnimationFrame(raf); last = 0; raf = requestAnimationFrame(frame); }
+  function frame(now) { draw((now - t0) / 1000); raf = requestAnimationFrame(frame); }
+  function start() { cancelAnimationFrame(raf); if (still.matches) { draw(4); return; } raf = requestAnimationFrame(frame); }
   let rt = 0;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); start(); }, 120); }, { passive: true });
-  window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mouse.tx = e.clientX; mouse.ty = e.clientY; } }, { passive: true });
-  document.addEventListener('pointerleave', () => { mouse.tx = -1e4; mouse.ty = -1e4; });
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { layout(); start(); }, 120); }, { passive: true });
+  window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { m.tx = e.clientX / W - 0.5; m.ty = e.clientY / H - 0.5; } }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else start(); });
-  if (darkMq.addEventListener) { darkMq.addEventListener('change', () => { build(); start(); }); still.addEventListener('change', start); }
-  build(); start();
+  if (still.addEventListener) still.addEventListener('change', start);
+  layout(); start();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); if (still.matches) start(); });
   requestAnimationFrame(() => cv.classList.add('is-on'));
 })();
