@@ -67,7 +67,7 @@ const publicRec = (r) => ({ u: r.u, name: r.name || '', role: r.role, roleName: 
 
 /* ---------- Эрхийн бодлого: хүсэлтийн зам + арга → зөвшөөрөх эсэх ---------- */
 const AREA = {
-  registrations: 'people', members: 'people', credentials: 'people', leaders: 'people', points: 'people',
+  registrations: 'people', members: 'people', credentials: 'people', leaders: 'people', points: 'people', assistant: 'assist',
   announcements: 'events', attendance: 'events', tasks: 'events', survey: 'events',
   settings: 'settings', admins: 'admins', backup: 'backup', auth: 'auth',
 };
@@ -81,6 +81,8 @@ function areaOf(req) {
 function allowed(role, area, write) {
   if (role === 'owner') return true;
   if (area === 'auth' || area === 'other') return true;
+  // AI туслах зөвхөн уншдаг: POST ч гэсэн «бичих» биш; гишүүдийн өгөгдөл хардаггүй «events» эрхэд хаалттай
+  if (area === 'assist') return role !== 'events';
   if (area === 'admins') return false;
   if (role === 'admin') return !(area === 'backup' && write);
   if (role === 'viewer') return !write && area !== 'backup';

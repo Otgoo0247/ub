@@ -28,7 +28,7 @@
     },
     "api/admin.js": {
       "includeFiles": "private/members.enc",
-      "maxDuration": 30
+      "maxDuration": 60
     }
   },
   "rewrites": [
@@ -67,6 +67,10 @@
     {
       "source": "/api/points",
       "destination": "/api/admin?fn=points"
+    },
+    {
+      "source": "/api/assistant",
+      "destination": "/api/admin?fn=assistant"
     }
   ],
   "headers": [
