@@ -32,7 +32,8 @@ const PUBLIC = [/^\/login\/?$/, /^\/login\.html$/, /^\/admin-login\/?$/, /^\/adm
 const ADMIN_ONLY = [/^\/admin\/?$/, /^\/admin\.html$/, /^\/api\/settings\/?$/, /^\/api\/credentials\/?$/, /^\/api\/leaders\/?$/, /^\/api\/members\/?$/, /^\/api\/registrations\/?$/, /^\/api\/tasks\/?$/, /^\/api\/admins\/?$/, /^\/api\/backup\/?$/, /^\/api\/points\/?$/, /^\/api\/assistant\/?$/, /^\/api\/admin\/?$/];
 const MCOOKIE = 'ub_member';
 // Намын гишүүнд ч хаалттай өгөгдөл (зөвхөн админ): гишүүдийн бүтцийн задаргаа, сар бүрийн шинэ гишүүд
-const MEMBER_DENY = [/^\/data\/members_(scope|monthly)\.csv$/];
+// Намын гишүүн дашбоард хардаггүй: зөвхөн өөрийн хуудас (/me — PUBLIC-д), ирц бүртгэл, судалгаа.
+const MEMBER_ALLOW = [/^\/irts\/?$/, /^\/irts\.html$/, /^\/js\/irts\.js$/, /^\/css\/irts\.css$/, /^\/api\/attendance\/?$/];
 const enc = new TextEncoder();
 
 const next = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
@@ -88,13 +89,10 @@ export default async function middleware(request) {
   if (await sessionUser(request)) return next();
   const adminOnly = ADMIN_ONLY.some((r) => r.test(url.pathname));
   const kind = adminOnly ? null : await memberKind(request);
-  if (kind === 'm') {
-    if (!MEMBER_DENY.some((r) => r.test(url.pathname))) return next();
-    return new Response(JSON.stringify({ error: 'admin_only' }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
-  }
+  if (kind === 'm' && MEMBER_ALLOW.some((r) => r.test(url.pathname))) return next();
   const wantsPage = request.method === 'GET' && (request.headers.get('accept') || '').includes('text/html');
-  // Урилгаар бүртгүүлэгч зөвхөн өөрийн хуудсаа (/me) харна
-  if (kind === 'r') {
+  // Гишүүн, урилгаар бүртгүүлэгч хоёулаа өөрийн хуудсаа (/me) харна — дашбоард, бусад өгөгдөл хаалттай
+  if (kind === 'm' || kind === 'r') {
     if (wantsPage) return new Response(null, { status: 302, headers: { Location: '/me', 'Cache-Control': 'no-store' } });
     return new Response(JSON.stringify({ error: 'members_only' }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
   }

@@ -16,8 +16,8 @@
     const n = qs.get('next') || DEFAULT;
     return /^\/(?![\/\\])/.test(n) && !/^\/(admin-)?login/.test(n) ? n : DEFAULT;
   }
-  // Бүртгүүлэгч зөвхөн өөрийн хуудас болон судалгаа руу буцна
-  const regNext = () => (/^\/survey(\?|$)/.test(qs.get('next') || '') ? nextUrl() : '/me');
+  // Гишүүн, бүртгүүлэгч өөрийн хуудас (/me), судалгаа, ирц руу л очно (дашбоард хаалттай)
+  const regNext = () => (/^\/(survey|irts)(\?|\/?$)/.test(qs.get('next') || '') ? nextUrl() : '/me');
   const post = (url, body) => fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
   /* Аль хэдийн нэвтэрсэн бол шууд үргэлжлүүлнэ */
@@ -33,7 +33,7 @@
         const list = (s.problems || []).map((p) => text[p] || p);
         document.getElementById('lg-msg').textContent = `Сервер тохируулагдаагүй: ${list.join('; ') || 'AUTH_USERNAME, AUTH_PASSWORD'}. Vercel дээр засаад Redeploy хийнэ үү.`;
       }
-    } else if (s.member) location.replace(s.member.kind === 'registrant' ? regNext() : nextUrl());
+    } else if (s.member) location.replace(regNext());
   }).catch(() => {});
 
   /* ---------- Гишүүн: нэвтрэх нэр + нууц үг ---------- */
@@ -46,7 +46,7 @@
       btn.disabled = true; msg.textContent = '';
       try {
         const r = await post('/api/me', { action: 'login', username: user.value.trim(), password: pass.value.trim() });
-        if (r.ok) { const d0 = await r.json().catch(() => ({})); location.replace(d0.kind === 'registrant' ? regNext() : nextUrl()); return; }
+        if (r.ok) { location.replace(regNext()); return; }
         const d = await r.json().catch(() => ({}));
         msg.textContent = r.status === 401 ? 'Нэвтрэх нэр эсвэл нууц үг буруу байна.'
           : r.status === 429 ? 'Хэт олон оролдлого хийлээ. Нэг цагийн дараа дахин оролдоно уу.'

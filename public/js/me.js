@@ -123,7 +123,7 @@
     $('me-profile').hidden = false;
 
     // Намын гишүүнд дашбоард, ирц нээлттэй; урилгаар бүртгүүлэгч зөвхөн энэ хуудсаа харна
-    $('me-dash').hidden = $('me-irts').hidden = p.kind !== 'member';
+    $('me-irts').hidden = p.kind !== 'member';
     // Бүртгүүлэгч: дараа өөрийн урилгын кодоор нэвтэрнэ
     if (p.kind === 'registrant') {
       $('me-cu-row').hidden = true; $('me-cp-row').hidden = true; $('me-cc-row').hidden = false;
