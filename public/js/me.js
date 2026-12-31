@@ -88,6 +88,21 @@
       history.replaceState(null, '', '/me');
     }
     $('me-name').textContent = p.name;
+    // Толгой хэсэг: нэрийн эхний үсэг, шошго, товч үзүүлэлт
+    $('me-av').textContent = String(p.name || '?').trim().split(/\s+/).map((w) => w[0]).filter(Boolean).slice(-2).join('').toUpperCase();
+    const chips = $('me-chips');
+    const chip = (t, cls) => { if (t) chips.append(el('span', `me-chip${cls ? ` ${cls}` : ''}`, t)); };
+    chip(p.kind === 'member' ? 'Намын гишүүн' : 'Урилгаар бүртгүүлсэн', 'is-brand');
+    if (p.kind === 'member') { chip(p.status); chip(p.cell && `${p.cell} үүр`); }
+    const stats = $('me-stats');
+    const stat = (k, v, id) => { const w = el('div', 'me-stat'); const dd = el('dd', null, v); if (id) dd.id = id; w.append(el('dt', null, k), dd); stats.append(w); return dd; };
+    stat('Оноо', '—', 'me-st-pts'); stat('Түвшин', '—', 'me-st-lv');
+    stat('Урьсан хүн', d.storage ? String(d.invitees.length) : '—');
+    if (p.kind === 'member') stat('Анкет', p.anket == null ? '—' : `${p.anket}%`);
+    else stat('Бүртгүүлсэн', day(p.registered) || '—');
+    const mp = window.UBMePoints && window.UBMePoints.data; // оноо түрүүлж ачаалсан бол
+    if (mp && mp.me) { $('me-st-pts').textContent = Number(mp.me.pts).toLocaleString('en-US'); $('me-st-lv').textContent = mp.me.level.name; }
+    $('me-qa-irts').hidden = p.kind !== 'member';
     const dl = $('me-dl');
     const item = (k, v) => { const w = el('div'); w.append(el('dt', null, k), el('dd', null, v == null || v === '' ? '—' : String(v))); dl.append(w); };
     if (p.kind === 'member') {
@@ -113,7 +128,7 @@
       tx.append(el('b', null, 'Манай Facebook групп'), el('p', null, d.group.fbText || 'Группт нэгдэж, үйл ажиллагааны мэдээллээ цаг алдалгүй аваарай.'));
       const a = el('a', 'me-fb-btn', 'Группт нэгдэх ↗'); a.href = d.group.fbUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
       box.append(ic, tx, a);
-      dl.after(box); anchor = box;
+      $('me-more').after(box); anchor = box;
     }
     // Зар мэдээлэл — хуудасны хамгийн дээр (ann.js); зарлалгүй бол харагдахгүй
     if (window.UBAnn) {
@@ -123,7 +138,6 @@
     $('me-profile').hidden = false;
 
     // Намын гишүүнд дашбоард, ирц нээлттэй; урилгаар бүртгүүлэгч зөвхөн энэ хуудсаа харна
-    $('me-irts').hidden = p.kind !== 'member';
     // Бүртгүүлэгч: дараа өөрийн урилгын кодоор нэвтэрнэ
     if (p.kind === 'registrant') {
       $('me-cu-row').hidden = true; $('me-cp-row').hidden = true; $('me-cc-row').hidden = false;
@@ -184,7 +198,17 @@
         parts.push(el('span', 'me-meta', meta + (r.invited ? ` · урьсан: ${r.invited}` : '') + (r.edited ? ' · засварласан' : '')));
         li.replaceChildren(...parts);
       };
-      d.invitees.forEach((r) => { const li = el('li'); paint(li, r); ul.append(li); });
+      const FIRST = 8;
+      d.invitees.forEach((r, i) => { const li = el('li'); paint(li, r); if (i >= FIRST) li.hidden = true; ul.append(li); });
+      if (d.invitees.length > FIRST) {
+        const more = el('button', 'me-btn me-more-btn', `Бүгдийг харах (${d.invitees.length})`); more.type = 'button';
+        more.addEventListener('click', () => {
+          const open = more.dataset.open !== '1';
+          ul.querySelectorAll('li').forEach((li, i) => { li.hidden = !open && i >= FIRST; });
+          more.dataset.open = open ? '1' : '0'; more.textContent = open ? 'Цөөнийг харуулах' : `Бүгдийг харах (${d.invitees.length})`;
+        });
+        ul.after(more);
+      }
     }
     $('me-people').hidden = false;
 

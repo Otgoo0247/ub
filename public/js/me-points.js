@@ -192,11 +192,14 @@
   function render() {
     const parts = [...head(), breakdown(), howTo(), shareForm(), claims(), history()].filter(Boolean);
     box.replaceChildren(...parts);
+    // Толгой хэсгийн «Оноо», «Түвшин» (me.js)
+    const sp = document.getElementById('me-st-pts'), sl = document.getElementById('me-st-lv');
+    if (sp) sp.textContent = int(D.me.pts); if (sl) sl.textContent = D.me.level.name;
     const first = box.hidden; box.hidden = false;
     // Дашбоардын «оноо» товчоор ирсэн бол энэ хэсэг рүү гүйлгэнэ
     if (first && location.hash === '#me-points') requestAnimationFrame(() => box.scrollIntoView({ block: 'start' }));
   }
 
   load();
-  window.UBMePoints = { reload: load };
+  window.UBMePoints = { reload: load, get data() { return D; } };
 })();

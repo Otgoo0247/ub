@@ -190,3 +190,69 @@ a.me-sv small{color:var(--series-1,#E3262C);font-weight:600}
   .mp-kind{grid-template-columns:1fr}
   .me-svitem{flex-direction:column}
 }
+
+/* =====================================================================
+   Гишүүний хуудас — цэгцтэй бүтэц: толгой карт + (өргөн дэлгэцэнд) 2 багана
+   ===================================================================== */
+.me{max-width:1100px}
+.me-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:14px;align-items:start}
+.me-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.me-side{position:sticky;top:16px}
+@media (max-width:959px){
+  .me{max-width:640px}
+  .me-grid{display:flex;flex-direction:column}
+  .me-col{display:contents}
+  /* утсан дээрх дараалал: оноо → урилга → урьсан хүмүүс → судалгаа → нэвтрэх эрх → апп */
+  #me-points{order:1}#me-invite{order:2}#me-people{order:3}#me-surveys{order:4}#me-cred{order:5}#ub-install{order:6}
+  .me-side{position:static}
+}
+/* толгой карт */
+.me-hero{position:relative;overflow:hidden;padding:22px 22px 18px}
+.me-hero{border-top:4px solid var(--series-1)}
+.me-hero-top{position:relative;display:flex;align-items:center;gap:16px}
+.me-av{flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:22px;background:linear-gradient(140deg,var(--series-1),color-mix(in oklab,var(--series-1) 70%,#000));color:#fff;font-size:24px;font-weight:850;letter-spacing:.02em;box-shadow:0 10px 24px -10px color-mix(in oklab,var(--series-1) 70%,transparent)}
+.me-hero-tx{min-width:0}
+.me-hero .me-eyebrow{letter-spacing:.02em;text-transform:none;font-size:12.5px}
+.me-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.me-chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:color-mix(in oklab,var(--color-fg) 6%,transparent);color:var(--color-fg)}
+.me-chip.is-brand{background:color-mix(in oklab,var(--series-1) 10%,transparent);color:var(--series-1)}
+.me-stats{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 0}
+.me-stat{padding:12px 14px;border-radius:14px;background:color-mix(in oklab,var(--color-fg) 3.5%,var(--color-panel));border:1px solid var(--color-border-line)}
+.me-stat dt{font-size:12px;font-weight:650;color:var(--color-fg-muted)}
+.me-stat dd{margin:4px 0 0;font-size:20px;font-weight:850;letter-spacing:-.01em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.me-stat:first-child dd{color:var(--series-1)}
+.me-quick{position:relative;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.me-qa{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);font-size:13.5px;font-weight:700;text-decoration:none}
+.me-qa:hover{border-color:var(--series-1);color:var(--series-1)}
+.me-qa.is-brand{background:var(--series-1);border-color:var(--series-1);color:#fff}
+.me-qa.is-brand:hover{color:#fff;filter:brightness(1.05)}
+.me-qa:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}
+.me-qa[hidden]{display:none}
+.me-more{position:relative;margin-top:14px;border-top:1px solid var(--color-border-line);padding-top:12px}
+.me-more summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--color-fg)}
+.me-more summary::-webkit-details-marker{display:none}
+.me-more summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:2px;transition:transform .15s}
+.me-more[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.me-more summary:focus-visible{outline:2px solid var(--series-1);outline-offset:3px;border-radius:6px}
+.me-more .me-dl{border-top:0;padding-top:4px;margin-top:10px}
+.me-hero .me-fb{margin-top:14px}
+@media (max-width:560px){
+  .me-hero{padding:18px 16px 16px}
+  .me-av{width:56px;height:56px;border-radius:18px;font-size:20px}
+  .me-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .me-stat dd{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){.me-more summary::after{transition:none}}
+/* хэсгийн гарчгийг жигд */
+.me-main .me-card,.me-side .me-card{padding:20px}
+.me-side .me-row{flex-wrap:wrap}
+.me-side .me-qr{grid-template-columns:120px minmax(0,1fr);gap:12px}
+.me-card{scroll-margin-top:16px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* хажуу баганад урилгын код бүтэн мөрөөр */
+.me-side .me-inv .me-row{flex-direction:column;align-items:stretch}
+.me-side .me-code{font-size:24px;text-align:center;letter-spacing:.06em;white-space:nowrap}
+.me-side .me-inv .me-btn{width:100%;justify-content:center}
+.me-more-btn{margin-top:12px;width:100%;justify-content:center}
+.me-list li[hidden]{display:none}
